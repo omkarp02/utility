@@ -1,0 +1,132 @@
+@import "tailwindcss";
+
+@theme {
+  --color-paper: #f4f0e8;
+  --color-card: #fbf9f4;
+  --color-ink: #1b1915;
+  --color-ink-2: #3a362f;
+  --color-muted: #6e665a;
+  --color-faint: #9a9182;
+  --color-line: #e2dacb;
+  --color-line-2: #d3c9b6;
+  --color-owed: #23624a;
+  --color-owed-bg: #e3eee6;
+  --color-owe: #a63d2a;
+  --color-owe-bg: #f6e4dd;
+  --color-mark: #f1d98a;
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-instrument), ui-serif, Georgia, serif;
+  --radius-field: 14px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-paper: #171512;
+    --color-card: #201d19;
+    --color-ink: #f1ebdf;
+    --color-ink-2: #d8d0c2;
+    --color-muted: #a59b8b;
+    --color-faint: #7d7466;
+    --color-line: #2f2a24;
+    --color-line-2: #423b32;
+    --color-owed: #7cc4a1;
+    --color-owed-bg: #1d2c24;
+    --color-owe: #e98f7b;
+    --color-owe-bg: #33211c;
+    --color-mark: #5b4a1c;
+  }
+}
+
+html {
+  color-scheme: light dark;
+  caret-color: var(--color-owed);
+  scrollbar-color: var(--color-line-2) transparent;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  -webkit-tap-highlight-color: transparent;
+}
+body {
+  font-family: var(--font-sans);
+  font-feature-settings: "ss01", "cv11";
+}
+.num {
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum", "lnum";
+}
+.display {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  line-height: 1;
+}
+::selection {
+  background: var(--color-mark);
+}
+
+@layer components {
+/* Controls */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  height: 3.25rem;
+  padding: 0 1.25rem;
+  border-radius: 999px;
+  font-weight: 560;
+  font-size: 1rem;
+  transition: transform 120ms ease, background-color 120ms ease, opacity 120ms;
+  user-select: none;
+}
+.btn:active { transform: scale(0.98); }
+.btn:disabled { opacity: 0.45; pointer-events: none; }
+.btn-ink { background: var(--color-ink); color: var(--color-paper); }
+.btn-ink:hover { opacity: 0.9; }
+.btn-ghost { background: transparent; color: var(--color-ink); box-shadow: inset 0 0 0 1.5px var(--color-line-2); }
+.btn-ghost:hover { background: var(--color-card); }
+.btn-sm { height: 2.5rem; padding: 0 1rem; font-size: 0.9rem; }
+
+.field {
+  width: 100%;
+  height: 3.25rem;
+  padding: 0 1rem;
+  background: var(--color-card);
+  border: 1.5px solid var(--color-line);
+  border-radius: var(--radius-field);
+  font-size: 1rem;
+  outline: none;
+  transition: border-color 120ms;
+}
+.field:focus { border-color: var(--color-ink); }
+textarea.field { height: auto; padding: 0.75rem 1rem; }
+.label { display: block; font-size: 0.8rem; font-weight: 560; color: var(--color-muted); margin-bottom: 0.4rem; letter-spacing: 0.01em; }
+
+.chip {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  height: 2.25rem; padding: 0 0.85rem; border-radius: 999px;
+  font-size: 0.9rem; font-weight: 520;
+  box-shadow: inset 0 0 0 1.5px var(--color-line-2);
+  background: transparent; color: var(--color-ink-2);
+  transition: background-color 120ms, color 120ms;
+}
+.chip[aria-pressed="true"], .chip[data-on="true"] { background: var(--color-ink); color: var(--color-paper); box-shadow: none; }
+
+:focus-visible { outline: 2px solid var(--color-owed); outline-offset: 2px; }
+.field:focus-visible { outline: none; }
+.field::placeholder { color: var(--color-muted); }
+
+.rule { border-top: 1px solid var(--color-line); }
+.link { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--color-line-2); }
+.link:hover { text-decoration-color: currentColor; }
+
+}
+
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.rise { animation: rise 260ms cubic-bezier(.2,.7,.2,1) both; }
+@keyframes pulse-soft { 50% { opacity: .5; } }
+.skeleton { background: var(--color-line); border-radius: 8px; animation: pulse-soft 1.4s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rise, .skeleton { animation: none; }
+  .btn:active { transform: none; }
+}
