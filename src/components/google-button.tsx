@@ -12,11 +12,3 @@ export function GoogleButton({ next = "/groups", label = "Continue with Google",
     </a>
   );
 }
-
-export function OrDivider() {
-  return (
-    <div className="my-6 flex items-center gap-3 text-sm text-muted" role="separator">
-      <span className="h-px flex-1 bg-line" /> or <span className="h-px flex-1 bg-line" />
-    </div>
-  );
-}

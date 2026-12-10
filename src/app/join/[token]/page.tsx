@@ -3,7 +3,7 @@ import { collections } from "@/lib/groups";
 import { getUser } from "@/lib/session";
 import { Page, Avatar } from "@/components/ui";
 import { JoinForm } from "./join-form";
-import { GoogleButton, OrDivider } from "@/components/google-button";
+import { GoogleButton } from "@/components/google-button";
 import { googleEnabled } from "@/lib/google";
 
 export const metadata = { title: "Join group", robots: { index: false } };
@@ -39,14 +39,14 @@ export default async function Join({ params }: PageProps<"/join/[token]">) {
           {creator?.name ?? "A friend"} invited you to split expenses here. {active.length} {active.length === 1 ? "person" : "people"} so far.
         </p>
       </div>
-      {!user && googleEnabled() ? (
+      {user ? (
+        <JoinForm token={token} signedInAs={user.name} open={open} />
+      ) : (
         <div className="mt-10">
-          <GoogleButton next={`/join/${token}`} label="Join with Google" className="btn btn-ink w-full" />
-          <p className="mt-3 text-sm text-muted">Keeps your share of everything safe if you switch phones.</p>
-          <OrDivider />
+          {googleEnabled() ? <GoogleButton next={`/join/${token}`} label="Join with Google" className="btn btn-ink w-full" /> : <p className="text-sm text-muted">Sign-in isn&apos;t configured on this server.</p>}
+          <p className="mt-3 text-sm text-muted">Sign in once and your share of every bill is saved to your Google account.</p>
         </div>
-      ) : null}
-      <JoinForm token={token} signedInAs={user?.name} open={open} />
+      )}
     </Page>
   );
 }

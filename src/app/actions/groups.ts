@@ -5,11 +5,11 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { ObjectId } from "mongodb";
 import { collections, memberGroup, type GroupDoc, type Member } from "@/lib/groups";
-import { getUser, requireUser } from "@/lib/session";
+import { requireUser } from "@/lib/session";
 import { balanceOf } from "@/lib/ledger";
 import { pickColor, token } from "@/lib/ids";
 import { formatINR } from "@/lib/money";
-import { createUser, type FormState } from "./profile";
+import type { FormState } from "./profile";
 
 const groupName = z.string().trim().min(1, "Give the group a name").max(50, "Keep it under 50 characters");
 const personName = z.string().trim().min(1).max(40);
@@ -45,7 +45,7 @@ export async function createGroup(_: FormState, fd: FormData): Promise<FormState
 }
 
 /**
- * Join through an invite link. Works signed-out: a name creates a profile on the spot.
+ * Join through an invite link. The visitor must be signed in (with Google) first.
  * `claim` lets the joiner take over a placeholder member (atomic: only if still unclaimed).
  */
 export async function joinGroup(_: FormState, fd: FormData): Promise<FormState> {
@@ -55,12 +55,7 @@ export async function joinGroup(_: FormState, fd: FormData): Promise<FormState> 
   const group = await groups.findOne({ inviteToken: invite });
   if (!group) return { error: "This invite link has expired. Ask for a new one." };
 
-  let user = await getUser();
-  if (!user) {
-    const name = personName.safeParse(fd.get("name"));
-    if (!name.success) return { error: "Tell us your name first" };
-    user = await createUser(name.data);
-  }
+  const user = await requireUser(`/join/${invite}`);
   const uid = user._id;
   const existing = group.members.find((m) => m.userId?.equals(uid));
   if (existing && !existing.removed) redirect(`/g/${group._id}`);

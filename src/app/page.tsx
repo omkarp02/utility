@@ -22,7 +22,7 @@ export default async function Home() {
             Start a group
           </Link>
         </div>
-        <p className="mt-4 text-sm text-muted">Sign in with Google, or just type your name.</p>
+        <p className="mt-4 text-sm text-muted">Sign in with Google. Free, no password to remember.</p>
       </section>
       <ul className="mt-auto grid gap-5 pt-16 text-[0.95rem] text-ink-2">
         <li className="flex gap-3"><Camera className="mt-0.5 size-5 shrink-0 text-muted" strokeWidth={1.75} /> Snap the bill, type the total, done. Equal split by default.</li>

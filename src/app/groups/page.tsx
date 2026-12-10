@@ -5,8 +5,6 @@ import { collections } from "@/lib/groups";
 import { loadLedger } from "@/lib/ledger";
 import { Page, Avatar, Signed } from "@/components/ui";
 import { formatINR } from "@/lib/money";
-import { googleEnabled } from "@/lib/google";
-import { GoogleButton } from "@/components/google-button";
 
 export const metadata = { title: "Your groups" };
 
@@ -37,12 +35,6 @@ export default async function Groups() {
         </Link>
       </header>
 
-      {!user.googleSub && googleEnabled() && rows.length > 0 ? (
-        <section className="mt-4 flex items-center gap-3 rounded-2xl bg-card p-4 ring-1 ring-line">
-          <p className="flex-1 text-sm text-ink-2">Your groups are saved only in this browser. Connect Google to keep them if you switch phones.</p>
-          <GoogleButton next="/groups" label="Connect" className="btn btn-ghost btn-sm shrink-0" />
-        </section>
-      ) : null}
       {rows.length === 0 ? (
         <section className="mt-16 rise">
           <h1 className="display text-[2.5rem]">No groups yet.</h1>
@@ -95,7 +87,7 @@ export default async function Groups() {
         </>
       )}
       {rows.length === 0 ? null : (
-        <Link href="/me" className="mt-10 flex items-center gap-2 text-sm text-muted"><UserRound className="size-4" /> Profile, UPI ID and sign-in link</Link>
+        <Link href="/me" className="mt-10 flex items-center gap-2 text-sm text-muted"><UserRound className="size-4" /> Profile and UPI ID</Link>
       )}
     </Page>
   );

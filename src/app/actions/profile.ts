@@ -3,10 +3,9 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { ObjectId } from "mongodb";
 import { collections } from "@/lib/groups";
-import { startSession, endSession, requireUser, getUser, type UserDoc } from "@/lib/session";
-import { pickColor, token } from "@/lib/ids";
+import { startSession, endSession, requireUser } from "@/lib/session";
+import { token } from "@/lib/ids";
 
 export type FormState = { error?: string; ok?: boolean } | undefined;
 
@@ -16,32 +15,6 @@ const upiSchema = z
   .trim()
   .max(60)
   .refine((v) => v === "" || /^[\w.\-]{2,}@[a-zA-Z]{2,}$/.test(v), "That doesn't look like a UPI ID (name@bank)");
-
-function safeNext(next: unknown): string {
-  return typeof next === "string" && next.startsWith("/") && !next.startsWith("//") ? next : "/groups";
-}
-
-export async function createUser(name: string): Promise<UserDoc> {
-  const { users } = await collections();
-  const doc: UserDoc = {
-    _id: new ObjectId(),
-    name,
-    color: pickColor(name + Date.now()),
-    loginKey: token(18),
-    sessionVersion: 1,
-    createdAt: new Date(),
-  };
-  await users.insertOne(doc);
-  await startSession(doc);
-  return doc;
-}
-
-export async function startProfile(_: FormState, fd: FormData): Promise<FormState> {
-  const name = nameSchema.safeParse(fd.get("name"));
-  if (!name.success) return { error: name.error.issues[0].message };
-  if (!(await getUser())) await createUser(name.data);
-  redirect(safeNext(fd.get("next")));
-}
 
 export async function updateProfile(_: FormState, fd: FormData): Promise<FormState> {
   const user = await requireUser();
@@ -62,7 +35,7 @@ export async function signOut() {
   redirect("/");
 }
 
-/** Rotates the login link and logs out every other device. */
+/** Logs out every other device. */
 export async function signOutOtherDevices() {
   const user = await requireUser();
   const { users } = await collections();
