@@ -1,6 +1,6 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { requireUser } from "@/lib/session";
-import { loadGroupFor, clientMembers, collections, parseId, isTracker } from "@/lib/groups";
+import { loadGroupFor, clientMembers, collections, parseId, isTracker, canEditExpense } from "@/lib/groups";
 import { Page, TopBar } from "@/components/ui";
 import { ExpenseForm } from "../../../expense-form";
 
@@ -14,6 +14,7 @@ export default async function Edit({ params }: PageProps<"/g/[id]/e/[eid]/edit">
   const { expenses } = await collections();
   const e = _id ? await expenses.findOne({ _id, groupId: group._id, deletedAt: { $exists: false } }) : null;
   if (!e) notFound();
+  if (!canEditExpense(group, e, me.id)) redirect(`/g/${id}/e/${eid}`);
   return (
     <Page>
       <TopBar back={`/g/${id}/e/${eid}`} title="Edit expense" />

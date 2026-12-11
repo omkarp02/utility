@@ -38,6 +38,17 @@ export type GroupDoc = {
 };
 export type GroupKind = "split" | "track";
 export const isTracker = (g: Pick<GroupDoc, "kind">) => g.kind === "track";
+
+/** Only the person who added a bill can change it (following a placeholder they took over). */
+export function canEditExpense(g: Pick<GroupDoc, "members">, e: { createdBy: string }, meId: string) {
+  if (e.createdBy === meId) return true;
+  let id: string | undefined = e.createdBy;
+  for (let i = 0; i < 5 && id; i++) {
+    id = g.members.find((m) => m.id === id)?.mergedInto;
+    if (id === meId) return true;
+  }
+  return false;
+}
 export type ExpenseDoc = {
   _id: ObjectId;
   groupId: ObjectId;

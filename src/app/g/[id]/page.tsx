@@ -4,7 +4,7 @@ import { requireUser } from "@/lib/session";
 import { loadGroupFor, collections, isTracker, type Member } from "@/lib/groups";
 import { TrackerHome } from "./tracker-home";
 import { loadLedger } from "@/lib/ledger";
-import { formatINR, paiseToInput } from "@/lib/money";
+import { formatINR } from "@/lib/money";
 import { Page, TopBar, Avatar, dayLabel } from "@/components/ui";
 import { CategoryArt } from "@/components/category-icon";
 import { Orbit } from "@/components/orbit";
@@ -89,7 +89,7 @@ export default async function GroupHome({ params, searchParams }: PageProps<"/g/
   }
 
   const faces = active.slice(0, 6);
-  const settleHref = (t: { from: string; to: string; amount: number }) => `/g/${id}/settle?from=${t.from}&to=${t.to}&amount=${paiseToInput(t.amount)}`;
+  const settleHref = (t: { from: string; to: string; amount: number }) => `/g/${id}/settle?from=${t.from}&to=${t.to}`;
 
   // Only your own dues, each straight to the person who paid. Nothing is combined across people.
   const ordered = [...myTransfers.filter((t) => t.from === me.id), ...myTransfers.filter((t) => t.to === me.id)];
@@ -154,8 +154,8 @@ export default async function GroupHome({ params, searchParams }: PageProps<"/g/
           <div className="min-w-0 flex-1">
             {mine === 0 ? (
               <>
-                <p className="text-[0.9rem] font-medium text-ink-2">{expenses.length ? "Nobody owes anybody" : "No bills yet"}</p>
-                <p className="display mt-1 text-[2.1rem] leading-none">{expenses.length ? "All square" : "Fresh start"}</p>
+                <p className="text-[0.9rem] font-medium text-ink-2">{!expenses.length ? "No bills yet" : transfers.length ? "You owe nothing, nobody owes you" : "Nobody owes anybody"}</p>
+                <p className="display mt-1 text-[2.1rem] leading-none">{!expenses.length ? "Fresh start" : transfers.length ? "You’re square" : "All square"}</p>
               </>
             ) : (
               <>

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Check, Pencil, Split as SplitIcon } from "lucide-react";
 import { requireUser } from "@/lib/session";
-import { loadGroupFor, collections, parseId, isTracker, CATEGORIES } from "@/lib/groups";
+import { loadGroupFor, collections, parseId, isTracker, canEditExpense, CATEGORIES } from "@/lib/groups";
 import { formatINR } from "@/lib/money";
 import { loadLedger } from "@/lib/ledger";
 import { Page, TopBar, Avatar, dayLabel } from "@/components/ui";
@@ -38,7 +38,7 @@ export default async function ExpenseDetail({ params }: PageProps<"/g/[id]/e/[ei
       <TopBar
         back={`/g/${id}`}
         title={tracker ? "Spend" : "Bill details"}
-        right={e.deletedAt ? null : <Link href={`/g/${id}/e/${eid}/edit`} aria-label="Edit bill" className="grid size-10 place-items-center rounded-full bg-card text-ink shadow-[var(--shadow-card)] hover:text-brand"><Pencil className="size-4" /></Link>}
+        right={e.deletedAt || !canEditExpense(group, e, me.id) ? null : <Link href={`/g/${id}/e/${eid}/edit`} aria-label="Edit bill" className="grid size-10 place-items-center rounded-full bg-card text-ink shadow-[var(--shadow-card)] hover:text-brand"><Pencil className="size-4" /></Link>}
       />
       {e.deletedAt ? <p className="mt-2 rounded-2xl bg-owe-bg px-4 py-3 text-sm font-medium text-owe">{name(e.deletedBy)} deleted this expense. It no longer counts toward balances.</p> : null}
       <section className="card mt-3 p-5">

@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { MongoServerError } from "mongodb";
-import { collections, memberGroup, parseId, isTracker, CATEGORIES, type ExpenseDoc, type SettlementDoc } from "@/lib/groups";
+import { collections, memberGroup, parseId, isTracker, CATEGORIES, type ExpenseDoc, type SettlementDoc, canEditExpense } from "@/lib/groups";
 import { requireUser } from "@/lib/session";
 import { computeSplits, effectOn, parseAmount, SplitError } from "@/lib/money";
 import type { GroupDoc } from "@/lib/groups";
@@ -69,6 +69,7 @@ export async function saveExpense(groupId: string, raw: unknown): Promise<SaveRe
     if (!_id) return { error: "Expense not found" };
     existing = await expenses.findOne({ _id, groupId: group._id, deletedAt: { $exists: false } });
     if (!existing) return { error: "This expense was deleted." };
+    if (!canEditExpense(group, existing, me.id)) return { error: "Only the person who added this bill can edit it." };
   }
 
   // Members allowed in this expense: active ones, plus anyone already on it (even if removed since).
