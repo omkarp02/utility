@@ -37,7 +37,13 @@ export async function accountForGoogle(profile: GoogleProfile, current: UserDoc 
   if (linked) {
     // Signed in on this device as a guest? Bring that guest's groups along.
     if (current && !current._id.equals(linked._id) && !current.googleSub) await mergeGuestInto(current, linked);
-    if (profile.email && profile.email !== linked.email) await users.updateOne({ _id: linked._id }, { $set: { email: profile.email } });
+    const fresh = {
+      ...(profile.email && profile.email !== linked.email ? { email: profile.email } : {}),
+      ...(profile.picture && profile.picture !== linked.googlePicture ? { googlePicture: profile.picture } : {}),
+      // Only follow Google's photo if they haven't chosen their own.
+      ...(profile.picture && !linked.pictureCustom && profile.picture !== linked.picture ? { picture: profile.picture } : {}),
+    };
+    if (Object.keys(fresh).length) await users.updateOne({ _id: linked._id }, { $set: fresh });
     return linked;
   }
 
@@ -45,7 +51,7 @@ export async function accountForGoogle(profile: GoogleProfile, current: UserDoc 
     // First Google sign-in for this guest: attach Google to the existing profile.
     const res = await users.findOneAndUpdate(
       { _id: current._id, googleSub: { $exists: false } },
-      { $set: { googleSub: profile.sub, ...(profile.email ? { email: profile.email } : {}) } },
+      { $set: { googleSub: profile.sub, ...(profile.email ? { email: profile.email } : {}), ...(profile.picture ? { googlePicture: profile.picture, ...(current.pictureCustom ? {} : { picture: profile.picture }) } : {}) } },
       { returnDocument: "after" },
     );
     if (res) return res;
@@ -61,6 +67,7 @@ export async function accountForGoogle(profile: GoogleProfile, current: UserDoc 
     createdAt: new Date(),
     googleSub: profile.sub,
     ...(profile.email ? { email: profile.email } : {}),
+    ...(profile.picture ? { picture: profile.picture, googlePicture: profile.picture } : {}),
   };
   await users.insertOne(doc);
   return doc;

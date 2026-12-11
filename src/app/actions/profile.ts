@@ -44,3 +44,29 @@ export async function signOutOtherDevices() {
   await startSession({ _id: user._id, sessionVersion: sv });
   revalidatePath("/me");
 }
+
+/**
+ * Profile photo: "upload" uses a photo they just uploaded, "google" goes back to their Google photo,
+ * "cartoon" shows the generated face. Any choice stops Google sign-ins from replacing it, except "google".
+ */
+export async function setProfilePhoto(choice: "upload" | "google" | "cartoon", url?: string): Promise<FormState> {
+  const user = await requireUser();
+  const { users } = await collections();
+  if (choice === "upload") {
+    let ok = false;
+    try {
+      const u = new URL(url ?? "");
+      ok = u.protocol === "https:" && u.hostname.endsWith(".public.blob.vercel-storage.com") && u.pathname.startsWith(`/avatars/${user._id.toHexString()}/`);
+    } catch {}
+    if (!ok) return { error: "That photo didn't upload properly. Try again." };
+    await users.updateOne({ _id: user._id }, { $set: { picture: url, pictureCustom: true } });
+  } else if (choice === "google") {
+    const g = user.googlePicture ?? (!user.pictureCustom ? user.picture : undefined);
+    if (!g) return { error: "No Google photo found. Sign out and back in with Google to fetch it." };
+    await users.updateOne({ _id: user._id }, { $set: { picture: g }, $unset: { pictureCustom: "" } });
+  } else {
+    await users.updateOne({ _id: user._id }, { $unset: { picture: "" }, $set: { pictureCustom: true } });
+  }
+  revalidatePath("/", "layout");
+  return { ok: true };
+}

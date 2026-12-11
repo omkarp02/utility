@@ -24,7 +24,7 @@ export function authorizeUrl(origin: string, state: string): string {
   return `https://accounts.google.com/o/oauth2/v2/auth?${p}`;
 }
 
-export type GoogleProfile = { sub: string; email?: string; name?: string; givenName?: string };
+export type GoogleProfile = { sub: string; email?: string; name?: string; givenName?: string; picture?: string };
 
 /** Exchanges the code for tokens and verifies the ID token's signature, issuer and audience. */
 export async function exchangeCode(origin: string, code: string): Promise<GoogleProfile> {
@@ -52,5 +52,6 @@ export async function exchangeCode(origin: string, code: string): Promise<Google
     email: payload.email_verified ? (payload.email as string | undefined) : undefined,
     name: payload.name as string | undefined,
     givenName: payload.given_name as string | undefined,
+    picture: typeof payload.picture === "string" && payload.picture.startsWith("https://") ? payload.picture : undefined,
   };
 }

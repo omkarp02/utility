@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { cookies } from "next/headers";
 import { GOOGLE_STATE_COOKIE, exchangeCode, googleEnabled } from "@/lib/google";
 import { accountForGoogle } from "@/lib/accounts";
+import { linkInvites } from "@/lib/contacts";
 import { getUser, startSession } from "@/lib/session";
 
 function safeNext(next: unknown): string {
@@ -29,6 +30,8 @@ export async function GET(request: NextRequest) {
     const profile = await exchangeCode(origin, code);
     const user = await accountForGoogle(profile, await getUser());
     await startSession(user);
+    // Anyone who invited this email before they had an account: link those groups now.
+    await linkInvites(user).catch((e) => console.error("linking invites failed", e));
   } catch (e) {
     console.error("google sign-in failed", e);
     return fail("google_failed");

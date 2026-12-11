@@ -6,12 +6,22 @@ import { JoinForm } from "./join-form";
 import { GoogleButton } from "@/components/google-button";
 import { googleEnabled } from "@/lib/google";
 
-export const metadata = { title: "Join group", robots: { index: false } };
+/** The link preview in WhatsApp etc. names the group and who invited you. */
+export async function generateMetadata({ params }: PageProps<"/join/[token]">) {
+  const { token } = await params;
+  const { groups, users } = await collections();
+  const group = await groups.findOne({ inviteToken: token, deletedAt: { $exists: false } }, { projection: { name: 1, createdBy: 1 } });
+  if (!group) return { title: "Invite expired", robots: { index: false } };
+  const creator = await users.findOne({ _id: group.createdBy }, { projection: { name: 1 } });
+  const title = `Join “${group.name}” on Tab`;
+  const description = `${creator?.name ?? "A friend"} invited you to split expenses in ${group.name}.`;
+  return { title, description, robots: { index: false }, openGraph: { title, description, siteName: "Tab", type: "website" } };
+}
 
 export default async function Join({ params }: PageProps<"/join/[token]">) {
   const { token } = await params;
   const { groups, users } = await collections();
-  const group = await groups.findOne({ inviteToken: token });
+  const group = await groups.findOne({ inviteToken: token, deletedAt: { $exists: false } });
   if (!group) {
     return (
       <Page>
@@ -24,7 +34,7 @@ export default async function Join({ params }: PageProps<"/join/[token]">) {
   if (user && group.members.some((m) => m.userId?.equals(user._id) && !m.removed)) redirect(`/g/${group._id}`);
   const creator = await users.findOne({ _id: group.createdBy }, { projection: { name: 1 } });
   const active = group.members.filter((m) => !m.removed);
-  const open = active.filter((m) => !m.userId).map((m) => ({ id: m.id, name: m.name }));
+  const open = active.filter((m) => !m.userId && !m.email).map((m) => ({ id: m.id, name: m.name }));
 
   return (
     <Page>

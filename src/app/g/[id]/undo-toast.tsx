@@ -13,7 +13,7 @@ export function UndoToast({ groupId, expenseId }: { groupId: string; expenseId: 
   }, [groupId, router]);
   if (!open) return null;
   return (
-    <div role="status" className="rise fixed inset-x-0 bottom-24 z-30 mx-auto flex w-[calc(100%-2.5rem)] max-w-md items-center justify-between rounded-2xl bg-ink px-5 py-3 text-paper shadow-[0_8px_24px_rgba(0,0,0,0.18)]">
+    <div role="status" className="rise fixed inset-x-0 bottom-24 z-30 mx-auto flex w-[calc(100%-2.5rem)] max-w-md items-center justify-between rounded-full bg-ink px-5 py-3 text-paper shadow-[var(--shadow-lift)]">
       <span>Expense deleted</span>
       <button
         className="font-semibold underline underline-offset-4"

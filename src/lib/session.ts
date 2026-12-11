@@ -20,6 +20,12 @@ export type UserDoc = {
   /** Google account subject id; present once the user signs in with Google. */
   googleSub?: string;
   email?: string;
+  /** The photo shown for this person: their Google photo, or one they chose on their profile. */
+  picture?: string;
+  /** Latest Google profile photo, kept so they can switch back to it. */
+  googlePicture?: string;
+  /** They picked their own photo (or the cartoon face), so Google sign-ins must not replace it. */
+  pictureCustom?: boolean;
 };
 
 export async function startSession(user: Pick<UserDoc, "_id" | "sessionVersion">) {

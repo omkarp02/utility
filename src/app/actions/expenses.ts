@@ -3,9 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { MongoServerError } from "mongodb";
-import { collections, memberGroup, parseId, CATEGORIES, type ExpenseDoc, type SettlementDoc } from "@/lib/groups";
+import { collections, memberGroup, parseId, isTracker, CATEGORIES, type ExpenseDoc, type SettlementDoc } from "@/lib/groups";
 import { requireUser } from "@/lib/session";
-import { computeSplits, parseAmount, SplitError } from "@/lib/money";
+import { computeSplits, effectOn, parseAmount, SplitError } from "@/lib/money";
+import type { GroupDoc } from "@/lib/groups";
 import { ObjectId } from "mongodb";
 
 export type SaveResult = { error?: string; id?: string; conflict?: boolean };
@@ -25,6 +26,20 @@ const ExpenseInput = z.object({
   note: z.string().trim().max(300).optional(),
 });
 
+/** Someone who left the group can't have their balance changed; returns their name if it would be. */
+function touchesFormerMember(group: GroupDoc, before: { paidBy: string; amount: number; splits: { memberId: string; amount: number }[] } | null, after: { paidBy: string; amount: number; splits: { memberId: string; amount: number }[] } | null): string | null {
+  if (isTracker(group)) return null; // no balances in a spend tracker
+  for (const m of group.members) {
+    if (!m.removed) continue;
+    const was = before ? effectOn(before, m.id) : 0;
+    const now = after ? effectOn(after, m.id) : 0;
+    if (was !== now) return m.name;
+  }
+  return null;
+}
+
+const leftMsg = (name: string) => `${name} has left the group, so their part can't change. Ask the group creator to add them back first.`;
+
 function isOurBlob(url: string): boolean {
   try {
     const u = new URL(url);
@@ -42,7 +57,7 @@ export async function saveExpense(groupId: string, raw: unknown): Promise<SaveRe
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const input = parsed.data;
   const { group, me } = ctx;
-  const { expenses, groups, activity } = await collections();
+  const { expenses, activity } = await collections();
 
   const amount = parseAmount(input.amount);
   if (amount === null || amount <= 0) return { error: "Enter a valid amount" };
@@ -65,6 +80,7 @@ export async function saveExpense(groupId: string, raw: unknown): Promise<SaveRe
   if (!allowed.has(input.paidBy)) return { error: "The payer isn't in this group" };
   if (input.participants.some((p) => !allowed.has(p.memberId))) return { error: "Someone in the split isn't in this group" };
 
+  if (isTracker(group) && input.mode !== "equal") return { error: "Spend trackers only note who was there." };
   // Recompute splits on the server; never trust client numbers.
   let splits;
   try {
@@ -87,6 +103,9 @@ export async function saveExpense(groupId: string, raw: unknown): Promise<SaveRe
     ...s,
     ...(input.mode === "shares" ? { weight: Number(input.participants.find((p) => p.memberId === s.memberId)?.value) } : {}),
   }));
+
+  const former = touchesFormerMember(group, existing, { paidBy: input.paidBy, amount, splits });
+  if (former) return { error: leftMsg(former) };
 
   const receiptUrl = input.receiptUrl || undefined;
   if (receiptUrl && !isOurBlob(receiptUrl)) return { error: "Receipt upload failed, try again" };
@@ -140,11 +159,6 @@ export async function saveExpense(groupId: string, raw: unknown): Promise<SaveRe
     }
   }
 
-  // Remember the split choice for next time.
-  await groups.updateOne(
-    { _id: group._id },
-    { $set: { lastSplit: { mode: input.mode === "exact" ? "equal" : input.mode, memberIds: splits.map((s) => s.memberId) } } },
-  );
   revalidatePath(`/g/${groupId}`, "layout");
   revalidatePath("/groups");
   return { id };
@@ -163,6 +177,11 @@ async function setDeleted(groupId: string, expenseId: string, del: boolean): Pro
   const _id = parseId(expenseId);
   if (!ctx || !_id) return { error: "Not found" };
   const { expenses, activity } = await collections();
+  const current = await expenses.findOne({ _id, groupId: ctx.group._id });
+  if (!current) return { error: "Not found" };
+  if (!!current.deletedAt === del) return { id: expenseId };
+  const former = del ? touchesFormerMember(ctx.group, current, null) : touchesFormerMember(ctx.group, null, current);
+  if (former) return { error: leftMsg(former) };
   const res = await expenses.updateOne(
     { _id, groupId: ctx.group._id },
     del ? { $set: { deletedAt: new Date(), deletedBy: ctx.me.id }, $inc: { version: 1 } } : { $unset: { deletedAt: "", deletedBy: "" }, $inc: { version: 1 } },
@@ -188,19 +207,24 @@ const SettleInput = z.object({
   to: z.string(),
   amount: z.string(),
   method: z.enum(["upi", "cash", "other"]),
+  expenseId: z.string().regex(/^[a-f0-9]{24}$/).optional(),
 });
 
 export async function recordSettlement(groupId: string, raw: unknown): Promise<SaveResult> {
   const user = await requireUser();
   const ctx = await memberGroup(user, groupId);
   if (!ctx) return { error: "You're not in this group anymore." };
+  if (isTracker(ctx.group)) return { error: "Nobody owes anybody in a spend tracker." };
   const p = SettleInput.safeParse(raw);
   if (!p.success) return { error: "Something's missing" };
-  const { from, to, method, clientId } = p.data;
+  const { from, to, method, clientId, expenseId } = p.data;
   const ids = new Set(ctx.group.members.map((m) => m.id));
   if (!ids.has(from) || !ids.has(to) || from === to) return { error: "Pick two different people" };
+  const gone = ctx.group.members.find((m) => m.removed && (m.id === from || m.id === to));
+  if (gone) return { error: leftMsg(gone.name) };
   const amount = parseAmount(p.data.amount);
   if (!amount || amount <= 0) return { error: "Enter a valid amount" };
+  if (amount > 10_00_00_000_00) return { error: "That amount is too large" };
 
   const now = new Date();
   const doc: SettlementDoc = {
@@ -215,11 +239,17 @@ export async function recordSettlement(groupId: string, raw: unknown): Promise<S
     createdBy: ctx.me.id,
     createdAt: now,
   };
-  const { settlements } = await collections();
+  const { settlements, expenses } = await collections();
+  // Tie the payment to its bill only if that bill really is "to" paying for "from".
+  if (expenseId && (await expenses.findOne({ _id: new ObjectId(expenseId), groupId: ctx.group._id, deletedAt: { $exists: false }, paidBy: to, "splits.memberId": from }))) doc.expenseId = expenseId;
   try {
     await settlements.insertOne(doc);
   } catch (e) {
     if (!(e instanceof MongoServerError && e.code === 11000)) throw e;
+    // Double-submit of the same form: report the payment that was actually saved.
+    const dup = await settlements.findOne({ clientId, groupId: ctx.group._id });
+    if (!dup) return { error: "Couldn't save that payment. Try again." };
+    return { id: dup._id.toHexString() };
   }
   revalidatePath(`/g/${groupId}`, "layout");
   revalidatePath("/groups");
@@ -232,6 +262,10 @@ export async function deleteSettlement(groupId: string, settlementId: string): P
   const _id = parseId(settlementId);
   if (!ctx || !_id) return { error: "Not found" };
   const { settlements, activity } = await collections();
+  const s0 = await settlements.findOne({ _id, groupId: ctx.group._id, deletedAt: { $exists: false } });
+  if (!s0) return { error: "Not found" };
+  const gone = ctx.group.members.find((m) => m.removed && (m.id === s0.from || m.id === s0.to));
+  if (gone) return { error: leftMsg(gone.name) };
   const res = await settlements.updateOne({ _id, groupId: ctx.group._id, deletedAt: { $exists: false } }, { $set: { deletedAt: new Date(), deletedBy: ctx.me.id } });
   if (!res.matchedCount) return { error: "Not found" };
   await activity.insertOne({ groupId: ctx.group._id, kind: "settlement_deleted", actor: ctx.me.id, subject: settlementId, createdAt: new Date() });

@@ -14,6 +14,14 @@ export type Member = {
   joinedAt?: Date;
   addedBy?: string;
   removed?: boolean;
+  /** Set when this entry was combined into a placeholder the user claimed. */
+  mergedInto?: string;
+  /** This person hid the group from their list. Only affects them. */
+  archived?: boolean;
+  /** Invited by Google email before they had an account; they are linked to it when they sign in. */
+  email?: string;
+  /** Not stored: filled from the member's account when a page loads the group. */
+  picture?: string;
 };
 export type GroupDoc = {
   _id: ObjectId;
@@ -23,7 +31,13 @@ export type GroupDoc = {
   createdAt: Date;
   members: Member[];
   lastSplit?: { mode: SplitMode; memberIds: string[] };
+  /** Soft delete by the creator; the group then behaves as if it never existed. */
+  deletedAt?: Date;
+  /** "track" groups only log who paid for what; nobody owes anybody. Missing means "split". */
+  kind?: GroupKind;
 };
+export type GroupKind = "split" | "track";
+export const isTracker = (g: Pick<GroupDoc, "kind">) => g.kind === "track";
 export type ExpenseDoc = {
   _id: ObjectId;
   groupId: ObjectId;
@@ -53,6 +67,8 @@ export type SettlementDoc = {
   to: string;
   amount: number;
   method: "upi" | "cash" | "other";
+  /** The bill this payment was for, when paid from that bill. */
+  expenseId?: string;
   date: string;
   createdBy: string;
   createdAt: Date;
@@ -89,15 +105,25 @@ export const loadGroupFor = cache(async (user: UserDoc, groupId: string) => {
   const _id = parseId(groupId);
   if (!_id) notFound();
   const { groups } = await collections();
-  const group = await groups.findOne({ _id, members: { $elemMatch: { userId: user._id, removed: { $ne: true } } } });
+  const group = await groups.findOne({ _id, deletedAt: { $exists: false }, members: { $elemMatch: { userId: user._id, removed: { $ne: true } } } });
   if (!group) notFound();
+  await withPictures([group]);
   const me = group.members.find((m) => m.userId?.equals(user._id) && !m.removed)!;
   return { group, me };
 });
 
-export type ClientMember = { id: string; name: string; color: string; removed: boolean; joined: boolean; isMe: boolean };
+/** Copies each joined member's profile photo onto the in-memory member (never written back). */
+export async function withPictures(list: GroupDoc[]) {
+  const ids = list.flatMap((g) => g.members.flatMap((m) => (m.userId ? [m.userId] : [])));
+  if (!ids.length) return;
+  const { users } = await collections();
+  const pics = new Map((await users.find({ _id: { $in: ids }, picture: { $exists: true } }, { projection: { picture: 1 } }).toArray()).map((u) => [u._id.toHexString(), u.picture!]));
+  for (const g of list) for (const m of g.members) if (m.userId && pics.has(m.userId.toHexString())) m.picture = pics.get(m.userId.toHexString());
+}
+
+export type ClientMember = { id: string; name: string; color: string; removed: boolean; joined: boolean; isMe: boolean; picture?: string };
 export function clientMembers(group: GroupDoc, meId: string): ClientMember[] {
-  return group.members.map((m) => ({ id: m.id, name: m.name, color: m.color, removed: !!m.removed, joined: !!m.userId, isMe: m.id === meId }));
+  return group.members.map((m) => ({ id: m.id, name: m.name, color: m.color, removed: !!m.removed, joined: !!m.userId, isMe: m.id === meId, ...(m.picture ? { picture: m.picture } : {}) }));
 }
 
 /** Same check for server actions: returns null instead of throwing notFound. */
@@ -105,7 +131,7 @@ export async function memberGroup(user: UserDoc, groupId: string) {
   const _id = parseId(groupId);
   if (!_id) return null;
   const { groups } = await collections();
-  const group = await groups.findOne({ _id, members: { $elemMatch: { userId: user._id, removed: { $ne: true } } } });
+  const group = await groups.findOne({ _id, deletedAt: { $exists: false }, members: { $elemMatch: { userId: user._id, removed: { $ne: true } } } });
   if (!group) return null;
   const me = group.members.find((m) => m.userId?.equals(user._id) && !m.removed)!;
   return { group, me };

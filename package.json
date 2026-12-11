@@ -9,6 +9,8 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@dicebear/avataaars": "^9.4.3",
+    "@dicebear/core": "^9.4.3",
     "@vercel/blob": "^2.9.0",
     "bcryptjs": "^3.0.3",
     "jose": "^6.3.1",

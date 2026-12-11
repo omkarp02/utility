@@ -16,9 +16,9 @@ export default async function SettlementDetail({ params }: PageProps<"/g/[id]/s/
   const name = (mid: string) => (mid === me.id ? "You" : group.members.find((m) => m.id === mid)?.name ?? "Someone");
   return (
     <Page>
-      <TopBar back={`/g/${id}`} title={group.name} />
+      <TopBar back={`/g/${id}`} title="Payment" />
       <p className="mt-4 text-sm text-muted">Payment · {dayLabel(s.date)} · {s.method === "upi" ? "UPI" : s.method === "cash" ? "Cash" : "Other"}</p>
-      <h1 className="display mt-2 text-[2.5rem] leading-tight">{name(s.from)} paid {name(s.to).replace(/^You$/, "you")}</h1>
+      <p className="display mt-2 text-[2.25rem] leading-tight">{name(s.from)} paid {name(s.to).replace(/^You$/, "you")}</p>
       <p className="num mt-3 text-[2rem] font-semibold">{formatINR(s.amount)}</p>
       <p className="mt-6 text-sm text-muted">Recorded by {name(s.createdBy).replace(/^You$/, "you")}</p>
       {s.deletedAt ? <p className="mt-6 rounded-xl bg-owe-bg px-4 py-3 text-sm text-owe">This payment was deleted and no longer counts.</p> : <DeleteSettlement groupId={id} settlementId={sid} />}

@@ -1,5 +1,7 @@
 import { requireUser } from "@/lib/session";
-import { loadGroupFor, clientMembers, collections } from "@/lib/groups";
+import { redirect } from "next/navigation";
+import { loadGroupFor, clientMembers, collections, isTracker, parseId } from "@/lib/groups";
+import { paiseToInput } from "@/lib/money";
 import { loadLedger } from "@/lib/ledger";
 import { Page, TopBar } from "@/components/ui";
 import { SettleForm } from "./settle-form";
@@ -11,7 +13,8 @@ export default async function Settle({ params, searchParams }: PageProps<"/g/[id
   const sp = await searchParams;
   const user = await requireUser(`/g/${id}/settle`);
   const { group, me } = await loadGroupFor(user, id);
-  const { transfers, balances } = await loadLedger(group);
+  if (isTracker(group)) redirect(`/g/${id}`); // nothing to settle in a spend tracker
+  const { transfers, balances, dues } = await loadLedger(group);
   const { users } = await collections();
   const ids = group.members.flatMap((m) => (m.userId ? [m.userId] : []));
   const us = await users.find({ _id: { $in: ids } }, { projection: { upiId: 1 } }).toArray();
@@ -22,12 +25,19 @@ export default async function Settle({ params, searchParams }: PageProps<"/g/[id
   }
   const mine = transfers.find((t) => t.from === me.id);
   const str = (v: unknown) => (typeof v === "string" ? v : undefined);
+  // Paying for one bill (from the bill's page): fix who pays whom and default to what's left on it.
+  const billId = parseId(str(sp.e) ?? "");
+  const billDoc = billId ? await collections().then((c) => c.expenses.findOne({ _id: billId, groupId: group._id, deletedAt: { $exists: false } })) : null;
+  const from0 = str(sp.from) ?? me.id;
+  const bill = billDoc && billDoc.paidBy !== from0 && billDoc.splits.some((x) => x.memberId === from0) ? { id: billDoc._id.toHexString(), description: billDoc.description } : undefined;
+  const billLeft = bill ? dues.filter((d) => d.expenseId === bill.id && d.from === from0).reduce((a, d) => a + d.amount, 0) : 0;
 
   return (
     <Page>
-      <TopBar back={`/g/${id}`} title={group.name} />
-      <h1 className="display mt-2 text-[2.5rem]">Settle up</h1>
+      <TopBar back={bill ? `/g/${id}/e/${bill.id}` : `/g/${id}`} title={bill ? "Pay" : "Settle up"} />
       <SettleForm
+        key={`${str(sp.from) ?? ""}-${str(sp.to) ?? ""}-${str(sp.amount) ?? ""}-${bill?.id ?? ""}`}
+        bill={bill}
         groupId={id}
         groupName={group.name}
         members={clientMembers(group, me.id).filter((m) => !m.removed || (balances.get(m.id) ?? 0) !== 0)}
@@ -35,9 +45,9 @@ export default async function Settle({ params, searchParams }: PageProps<"/g/[id
         upi={upi}
         suggestions={transfers}
         initial={{
-          from: str(sp.from) ?? me.id,
-          to: str(sp.to) ?? mine?.to ?? "",
-          amount: str(sp.amount) ?? (mine ? String(mine.amount / 100) : ""),
+          from: from0,
+          to: bill ? billDoc!.paidBy : (str(sp.to) ?? mine?.to ?? ""),
+          amount: bill ? (billLeft ? paiseToInput(billLeft) : "") : (str(sp.amount) ?? (mine ? paiseToInput(mine.amount) : "")),
         }}
       />
     </Page>

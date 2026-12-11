@@ -1,0 +1,1032 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-10T08:59:05+00:00",
+  "title": "Design System: Tab",
+  "extensions": {
+    "colorMeta": {
+      "royal-blue": {
+        "role": "primary",
+        "displayName": "Royal Blue",
+        "canonical": "#2c46d6",
+        "oklch": "oklch(47.7% 0.220 268.1)",
+        "tonalRamp": [
+          "oklch(15.0% 0.042 268.1)",
+          "oklch(26.4% 0.119 268.1)",
+          "oklch(37.9% 0.171 268.1)",
+          "oklch(49.3% 0.197 268.1)",
+          "oklch(60.7% 0.197 268.1)",
+          "oklch(72.1% 0.171 268.1)",
+          "oklch(83.6% 0.119 268.1)",
+          "oklch(95.0% 0.042 268.1)"
+        ]
+      },
+      "royal-blue-deep": {
+        "role": "primary",
+        "displayName": "Royal Blue Deep",
+        "canonical": "#2139b8",
+        "oklch": "oklch(42.2% 0.200 267.6)",
+        "tonalRamp": [
+          "oklch(15.0% 0.042 267.6)",
+          "oklch(26.4% 0.119 267.6)",
+          "oklch(37.9% 0.171 267.6)",
+          "oklch(49.3% 0.197 267.6)",
+          "oklch(60.7% 0.197 267.6)",
+          "oklch(72.1% 0.171 267.6)",
+          "oklch(83.6% 0.119 267.6)",
+          "oklch(95.0% 0.042 267.6)"
+        ]
+      },
+      "blue-wash": {
+        "role": "primary",
+        "displayName": "Blue Wash",
+        "canonical": "#e5eaff",
+        "oklch": "oklch(94.0% 0.029 275.2)",
+        "tonalRamp": [
+          "oklch(15.0% 0.006 275.2)",
+          "oklch(26.4% 0.017 275.2)",
+          "oklch(37.9% 0.025 275.2)",
+          "oklch(49.3% 0.028 275.2)",
+          "oklch(60.7% 0.028 275.2)",
+          "oklch(72.1% 0.025 275.2)",
+          "oklch(83.6% 0.017 275.2)",
+          "oklch(95.0% 0.006 275.2)"
+        ]
+      },
+      "on-blue": {
+        "role": "primary",
+        "displayName": "On Blue",
+        "canonical": "#ffffff",
+        "oklch": "oklch(100.0% 0.000 265.0)",
+        "tonalRamp": [
+          "oklch(15.0% 0.000 265.0)",
+          "oklch(26.4% 0.000 265.0)",
+          "oklch(37.9% 0.000 265.0)",
+          "oklch(49.3% 0.000 265.0)",
+          "oklch(60.7% 0.000 265.0)",
+          "oklch(72.1% 0.000 265.0)",
+          "oklch(83.6% 0.000 265.0)",
+          "oklch(95.0% 0.000 265.0)"
+        ]
+      },
+      "on-blue-soft": {
+        "role": "primary",
+        "displayName": "On Blue Soft",
+        "canonical": "#d3dbff",
+        "oklch": "oklch(89.7% 0.050 275.5)",
+        "tonalRamp": [
+          "oklch(15.0% 0.011 275.5)",
+          "oklch(26.4% 0.030 275.5)",
+          "oklch(37.9% 0.043 275.5)",
+          "oklch(49.3% 0.049 275.5)",
+          "oklch(60.7% 0.049 275.5)",
+          "oklch(72.1% 0.043 275.5)",
+          "oklch(83.6% 0.030 275.5)",
+          "oklch(95.0% 0.011 275.5)"
+        ]
+      },
+      "get-back-mint": {
+        "role": "secondary",
+        "displayName": "Get-Back Mint",
+        "canonical": "#0b815a",
+        "oklch": "oklch(53.5% 0.113 163.1)",
+        "tonalRamp": [
+          "oklch(15.0% 0.024 163.1)",
+          "oklch(26.4% 0.067 163.1)",
+          "oklch(37.9% 0.096 163.1)",
+          "oklch(49.3% 0.111 163.1)",
+          "oklch(60.7% 0.111 163.1)",
+          "oklch(72.1% 0.096 163.1)",
+          "oklch(83.6% 0.067 163.1)",
+          "oklch(95.0% 0.024 163.1)"
+        ]
+      },
+      "get-back-mint-wash": {
+        "role": "secondary",
+        "displayName": "Mint Wash",
+        "canonical": "#dcf4e9",
+        "oklch": "oklch(94.7% 0.029 166.5)",
+        "tonalRamp": [
+          "oklch(15.0% 0.006 166.5)",
+          "oklch(26.4% 0.017 166.5)",
+          "oklch(37.9% 0.025 166.5)",
+          "oklch(49.3% 0.029 166.5)",
+          "oklch(60.7% 0.029 166.5)",
+          "oklch(72.1% 0.025 166.5)",
+          "oklch(83.6% 0.017 166.5)",
+          "oklch(95.0% 0.006 166.5)"
+        ]
+      },
+      "owe-coral": {
+        "role": "secondary",
+        "displayName": "Owe Coral",
+        "canonical": "#cf3a27",
+        "oklch": "oklch(57.0% 0.189 30.8)",
+        "tonalRamp": [
+          "oklch(15.0% 0.040 30.8)",
+          "oklch(26.4% 0.113 30.8)",
+          "oklch(37.9% 0.161 30.8)",
+          "oklch(49.3% 0.186 30.8)",
+          "oklch(60.7% 0.186 30.8)",
+          "oklch(72.1% 0.161 30.8)",
+          "oklch(83.6% 0.113 30.8)",
+          "oklch(95.0% 0.040 30.8)"
+        ]
+      },
+      "owe-coral-wash": {
+        "role": "secondary",
+        "displayName": "Coral Wash",
+        "canonical": "#fde5df",
+        "oklch": "oklch(94.0% 0.028 34.3)",
+        "tonalRamp": [
+          "oklch(15.0% 0.006 34.3)",
+          "oklch(26.4% 0.017 34.3)",
+          "oklch(37.9% 0.024 34.3)",
+          "oklch(49.3% 0.027 34.3)",
+          "oklch(60.7% 0.027 34.3)",
+          "oklch(72.1% 0.024 34.3)",
+          "oklch(83.6% 0.017 34.3)",
+          "oklch(95.0% 0.006 34.3)"
+        ]
+      },
+      "cool-paper": {
+        "role": "neutral",
+        "displayName": "Cool Paper",
+        "canonical": "#f2f4fb",
+        "oklch": "oklch(96.8% 0.010 265.0)",
+        "tonalRamp": [
+          "oklch(15.0% 0.002 265.0)",
+          "oklch(26.4% 0.006 265.0)",
+          "oklch(37.9% 0.008 265.0)",
+          "oklch(49.3% 0.009 265.0)",
+          "oklch(60.7% 0.009 265.0)",
+          "oklch(72.1% 0.008 265.0)",
+          "oklch(83.6% 0.006 265.0)",
+          "oklch(95.0% 0.002 265.0)"
+        ]
+      },
+      "card-white": {
+        "role": "neutral",
+        "displayName": "Card White",
+        "canonical": "#ffffff",
+        "oklch": "oklch(100.0% 0.000 265.0)",
+        "tonalRamp": [
+          "oklch(15.0% 0.000 265.0)",
+          "oklch(26.4% 0.000 265.0)",
+          "oklch(37.9% 0.000 265.0)",
+          "oklch(49.3% 0.000 265.0)",
+          "oklch(60.7% 0.000 265.0)",
+          "oklch(72.1% 0.000 265.0)",
+          "oklch(83.6% 0.000 265.0)",
+          "oklch(95.0% 0.000 265.0)"
+        ]
+      },
+      "navy-ink": {
+        "role": "neutral",
+        "displayName": "Navy Ink",
+        "canonical": "#11173a",
+        "oklch": "oklch(22.2% 0.068 272.4)",
+        "tonalRamp": [
+          "oklch(15.0% 0.014 272.4)",
+          "oklch(26.4% 0.040 272.4)",
+          "oklch(37.9% 0.058 272.4)",
+          "oklch(49.3% 0.067 272.4)",
+          "oklch(60.7% 0.067 272.4)",
+          "oklch(72.1% 0.058 272.4)",
+          "oklch(83.6% 0.040 272.4)",
+          "oklch(95.0% 0.014 272.4)"
+        ]
+      },
+      "ink-soft": {
+        "role": "neutral",
+        "displayName": "Ink Soft",
+        "canonical": "#394066",
+        "oklch": "oklch(38.3% 0.065 274.9)",
+        "tonalRamp": [
+          "oklch(15.0% 0.014 274.9)",
+          "oklch(26.4% 0.039 274.9)",
+          "oklch(37.9% 0.056 274.9)",
+          "oklch(49.3% 0.064 274.9)",
+          "oklch(60.7% 0.064 274.9)",
+          "oklch(72.1% 0.056 274.9)",
+          "oklch(83.6% 0.039 274.9)",
+          "oklch(95.0% 0.014 274.9)"
+        ]
+      },
+      "muted-slate": {
+        "role": "neutral",
+        "displayName": "Muted Slate",
+        "canonical": "#646b92",
+        "oklch": "oklch(53.7% 0.062 276.3)",
+        "tonalRamp": [
+          "oklch(15.0% 0.013 276.3)",
+          "oklch(26.4% 0.037 276.3)",
+          "oklch(37.9% 0.053 276.3)",
+          "oklch(49.3% 0.061 276.3)",
+          "oklch(60.7% 0.061 276.3)",
+          "oklch(72.1% 0.053 276.3)",
+          "oklch(83.6% 0.037 276.3)",
+          "oklch(95.0% 0.013 276.3)"
+        ]
+      },
+      "faint-slate": {
+        "role": "neutral",
+        "displayName": "Faint Slate",
+        "canonical": "#9aa0bf",
+        "oklch": "oklch(71.1% 0.046 276.6)",
+        "tonalRamp": [
+          "oklch(15.0% 0.010 276.6)",
+          "oklch(26.4% 0.027 276.6)",
+          "oklch(37.9% 0.039 276.6)",
+          "oklch(49.3% 0.045 276.6)",
+          "oklch(60.7% 0.045 276.6)",
+          "oklch(72.1% 0.039 276.6)",
+          "oklch(83.6% 0.027 276.6)",
+          "oklch(95.0% 0.010 276.6)"
+        ]
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#e3e7f3",
+        "oklch": "oklch(92.8% 0.017 271.2)",
+        "tonalRamp": [
+          "oklch(15.0% 0.004 271.2)",
+          "oklch(26.4% 0.010 271.2)",
+          "oklch(37.9% 0.014 271.2)",
+          "oklch(49.3% 0.017 271.2)",
+          "oklch(60.7% 0.017 271.2)",
+          "oklch(72.1% 0.014 271.2)",
+          "oklch(83.6% 0.010 271.2)",
+          "oklch(95.0% 0.004 271.2)"
+        ]
+      },
+      "hairline-strong": {
+        "role": "neutral",
+        "displayName": "Hairline Strong",
+        "canonical": "#cbd2e8",
+        "oklch": "oklch(86.5% 0.031 271.7)",
+        "tonalRamp": [
+          "oklch(15.0% 0.007 271.7)",
+          "oklch(26.4% 0.019 271.7)",
+          "oklch(37.9% 0.027 271.7)",
+          "oklch(49.3% 0.031 271.7)",
+          "oklch(60.7% 0.031 271.7)",
+          "oklch(72.1% 0.027 271.7)",
+          "oklch(83.6% 0.019 271.7)",
+          "oklch(95.0% 0.007 271.7)"
+        ]
+      },
+      "selection-periwinkle": {
+        "role": "neutral",
+        "displayName": "Selection Periwinkle",
+        "canonical": "#c9d3ff",
+        "oklch": "oklch(87.4% 0.062 275.0)",
+        "tonalRamp": [
+          "oklch(15.0% 0.013 275.0)",
+          "oklch(26.4% 0.037 275.0)",
+          "oklch(37.9% 0.053 275.0)",
+          "oklch(49.3% 0.061 275.0)",
+          "oklch(60.7% 0.061 275.0)",
+          "oklch(72.1% 0.053 275.0)",
+          "oklch(83.6% 0.037 275.0)",
+          "oklch(95.0% 0.013 275.0)"
+        ]
+      },
+      "night-paper": {
+        "role": "neutral",
+        "displayName": "Night Paper",
+        "canonical": "#0b1028",
+        "oklch": "oklch(18.4% 0.049 271.9)",
+        "tonalRamp": [
+          "oklch(15.0% 0.010 271.9)",
+          "oklch(26.4% 0.029 271.9)",
+          "oklch(37.9% 0.042 271.9)",
+          "oklch(49.3% 0.049 271.9)",
+          "oklch(60.7% 0.049 271.9)",
+          "oklch(72.1% 0.042 271.9)",
+          "oklch(83.6% 0.029 271.9)",
+          "oklch(95.0% 0.010 271.9)"
+        ]
+      },
+      "night-card": {
+        "role": "neutral",
+        "displayName": "Night Card",
+        "canonical": "#151b3d",
+        "oklch": "oklch(23.8% 0.065 273.0)",
+        "tonalRamp": [
+          "oklch(15.0% 0.014 273.0)",
+          "oklch(26.4% 0.039 273.0)",
+          "oklch(37.9% 0.056 273.0)",
+          "oklch(49.3% 0.064 273.0)",
+          "oklch(60.7% 0.064 273.0)",
+          "oklch(72.1% 0.056 273.0)",
+          "oklch(83.6% 0.039 273.0)",
+          "oklch(95.0% 0.014 273.0)"
+        ]
+      },
+      "night-ink": {
+        "role": "neutral",
+        "displayName": "Night Ink",
+        "canonical": "#eef1ff",
+        "oklch": "oklch(96.0% 0.019 276.3)",
+        "tonalRamp": [
+          "oklch(15.0% 0.004 276.3)",
+          "oklch(26.4% 0.011 276.3)",
+          "oklch(37.9% 0.016 276.3)",
+          "oklch(49.3% 0.019 276.3)",
+          "oklch(60.7% 0.019 276.3)",
+          "oklch(72.1% 0.016 276.3)",
+          "oklch(83.6% 0.011 276.3)",
+          "oklch(95.0% 0.004 276.3)"
+        ]
+      },
+      "night-ink-soft": {
+        "role": "neutral",
+        "displayName": "Night Ink Soft",
+        "canonical": "#c5cbea",
+        "oklch": "oklch(84.7% 0.044 276.8)",
+        "tonalRamp": [
+          "oklch(15.0% 0.009 276.8)",
+          "oklch(26.4% 0.026 276.8)",
+          "oklch(37.9% 0.037 276.8)",
+          "oklch(49.3% 0.043 276.8)",
+          "oklch(60.7% 0.043 276.8)",
+          "oklch(72.1% 0.037 276.8)",
+          "oklch(83.6% 0.026 276.8)",
+          "oklch(95.0% 0.009 276.8)"
+        ]
+      },
+      "night-muted": {
+        "role": "neutral",
+        "displayName": "Night Muted",
+        "canonical": "#9098c4",
+        "oklch": "oklch(68.9% 0.065 276.5)",
+        "tonalRamp": [
+          "oklch(15.0% 0.014 276.5)",
+          "oklch(26.4% 0.039 276.5)",
+          "oklch(37.9% 0.056 276.5)",
+          "oklch(49.3% 0.064 276.5)",
+          "oklch(60.7% 0.064 276.5)",
+          "oklch(72.1% 0.056 276.5)",
+          "oklch(83.6% 0.039 276.5)",
+          "oklch(95.0% 0.014 276.5)"
+        ]
+      },
+      "night-hairline": {
+        "role": "neutral",
+        "displayName": "Night Hairline",
+        "canonical": "#232a55",
+        "oklch": "oklch(30.3% 0.078 273.9)",
+        "tonalRamp": [
+          "oklch(15.0% 0.016 273.9)",
+          "oklch(26.4% 0.046 273.9)",
+          "oklch(37.9% 0.066 273.9)",
+          "oklch(49.3% 0.076 273.9)",
+          "oklch(60.7% 0.076 273.9)",
+          "oklch(72.1% 0.066 273.9)",
+          "oklch(83.6% 0.046 273.9)",
+          "oklch(95.0% 0.016 273.9)"
+        ]
+      },
+      "night-hairline-strong": {
+        "role": "neutral",
+        "displayName": "Night Hairline Strong",
+        "canonical": "#343d72",
+        "oklch": "oklch(38.0% 0.091 274.0)",
+        "tonalRamp": [
+          "oklch(15.0% 0.019 274.0)",
+          "oklch(26.4% 0.054 274.0)",
+          "oklch(37.9% 0.077 274.0)",
+          "oklch(49.3% 0.089 274.0)",
+          "oklch(60.7% 0.089 274.0)",
+          "oklch(72.1% 0.077 274.0)",
+          "oklch(83.6% 0.054 274.0)",
+          "oklch(95.0% 0.019 274.0)"
+        ]
+      },
+      "night-blue": {
+        "role": "dark",
+        "displayName": "Night Blue",
+        "canonical": "#3d57ea",
+        "oklch": "oklch(53.2% 0.222 269.3)",
+        "tonalRamp": [
+          "oklch(15.0% 0.042 269.3)",
+          "oklch(26.4% 0.119 269.3)",
+          "oklch(37.9% 0.171 269.3)",
+          "oklch(49.3% 0.197 269.3)",
+          "oklch(60.7% 0.197 269.3)",
+          "oklch(72.1% 0.171 269.3)",
+          "oklch(83.6% 0.119 269.3)",
+          "oklch(95.0% 0.042 269.3)"
+        ]
+      },
+      "night-blue-hover": {
+        "role": "dark",
+        "displayName": "Night Blue Hover",
+        "canonical": "#4d66f5",
+        "oklch": "oklch(57.5% 0.215 270.6)",
+        "tonalRamp": [
+          "oklch(15.0% 0.042 270.6)",
+          "oklch(26.4% 0.119 270.6)",
+          "oklch(37.9% 0.171 270.6)",
+          "oklch(49.3% 0.197 270.6)",
+          "oklch(60.7% 0.197 270.6)",
+          "oklch(72.1% 0.171 270.6)",
+          "oklch(83.6% 0.119 270.6)",
+          "oklch(95.0% 0.042 270.6)"
+        ]
+      },
+      "night-blue-wash": {
+        "role": "dark",
+        "displayName": "Night Blue Wash",
+        "canonical": "#1d265e",
+        "oklch": "oklch(29.7% 0.100 272.0)",
+        "tonalRamp": [
+          "oklch(15.0% 0.021 272.0)",
+          "oklch(26.4% 0.060 272.0)",
+          "oklch(37.9% 0.085 272.0)",
+          "oklch(49.3% 0.098 272.0)",
+          "oklch(60.7% 0.098 272.0)",
+          "oklch(72.1% 0.085 272.0)",
+          "oklch(83.6% 0.060 272.0)",
+          "oklch(95.0% 0.021 272.0)"
+        ]
+      },
+      "night-blue-text": {
+        "role": "dark",
+        "displayName": "Night Blue Text",
+        "canonical": "#9cadff",
+        "oklch": "oklch(76.7% 0.119 274.3)",
+        "tonalRamp": [
+          "oklch(15.0% 0.025 274.3)",
+          "oklch(26.4% 0.071 274.3)",
+          "oklch(37.9% 0.102 274.3)",
+          "oklch(49.3% 0.117 274.3)",
+          "oklch(60.7% 0.117 274.3)",
+          "oklch(72.1% 0.102 274.3)",
+          "oklch(83.6% 0.071 274.3)",
+          "oklch(95.0% 0.025 274.3)"
+        ]
+      },
+      "night-mint": {
+        "role": "dark",
+        "displayName": "Night Mint",
+        "canonical": "#4fd6a0",
+        "oklch": "oklch(78.8% 0.142 163.2)",
+        "tonalRamp": [
+          "oklch(15.0% 0.030 163.2)",
+          "oklch(26.4% 0.084 163.2)",
+          "oklch(37.9% 0.121 163.2)",
+          "oklch(49.3% 0.139 163.2)",
+          "oklch(60.7% 0.139 163.2)",
+          "oklch(72.1% 0.121 163.2)",
+          "oklch(83.6% 0.084 163.2)",
+          "oklch(95.0% 0.030 163.2)"
+        ]
+      },
+      "night-mint-wash": {
+        "role": "dark",
+        "displayName": "Night Mint Wash",
+        "canonical": "#10342a",
+        "oklch": "oklch(29.6% 0.045 171.9)",
+        "tonalRamp": [
+          "oklch(15.0% 0.010 171.9)",
+          "oklch(26.4% 0.027 171.9)",
+          "oklch(37.9% 0.039 171.9)",
+          "oklch(49.3% 0.045 171.9)",
+          "oklch(60.7% 0.045 171.9)",
+          "oklch(72.1% 0.039 171.9)",
+          "oklch(83.6% 0.027 171.9)",
+          "oklch(95.0% 0.010 171.9)"
+        ]
+      },
+      "night-coral": {
+        "role": "dark",
+        "displayName": "Night Coral",
+        "canonical": "#ff8b77",
+        "oklch": "oklch(75.9% 0.145 31.0)",
+        "tonalRamp": [
+          "oklch(15.0% 0.030 31.0)",
+          "oklch(26.4% 0.086 31.0)",
+          "oklch(37.9% 0.124 31.0)",
+          "oklch(49.3% 0.142 31.0)",
+          "oklch(60.7% 0.142 31.0)",
+          "oklch(72.1% 0.124 31.0)",
+          "oklch(83.6% 0.086 31.0)",
+          "oklch(95.0% 0.030 31.0)"
+        ]
+      },
+      "night-coral-wash": {
+        "role": "dark",
+        "displayName": "Night Coral Wash",
+        "canonical": "#3b1b21",
+        "oklch": "oklch(27.0% 0.051 9.1)",
+        "tonalRamp": [
+          "oklch(15.0% 0.011 9.1)",
+          "oklch(26.4% 0.030 9.1)",
+          "oklch(37.9% 0.043 9.1)",
+          "oklch(49.3% 0.050 9.1)",
+          "oklch(60.7% 0.050 9.1)",
+          "oklch(72.1% 0.043 9.1)",
+          "oklch(83.6% 0.030 9.1)",
+          "oklch(95.0% 0.011 9.1)"
+        ]
+      },
+      "bubble-mint": {
+        "role": "tertiary",
+        "displayName": "Bubble Mint",
+        "canonical": "#c8f0dc",
+        "oklch": "oklch(92.1% 0.050 163.6)",
+        "tonalRamp": [
+          "oklch(15.0% 0.010 163.6)",
+          "oklch(26.4% 0.030 163.6)",
+          "oklch(37.9% 0.042 163.6)",
+          "oklch(49.3% 0.049 163.6)",
+          "oklch(60.7% 0.049 163.6)",
+          "oklch(72.1% 0.042 163.6)",
+          "oklch(83.6% 0.030 163.6)",
+          "oklch(95.0% 0.010 163.6)"
+        ]
+      },
+      "bubble-mint-ink": {
+        "role": "tertiary",
+        "displayName": "Bubble Mint Ink",
+        "canonical": "#0f5e3e",
+        "oklch": "oklch(42.8% 0.090 160.3)",
+        "tonalRamp": [
+          "oklch(15.0% 0.019 160.3)",
+          "oklch(26.4% 0.054 160.3)",
+          "oklch(37.9% 0.077 160.3)",
+          "oklch(49.3% 0.089 160.3)",
+          "oklch(60.7% 0.089 160.3)",
+          "oklch(72.1% 0.077 160.3)",
+          "oklch(83.6% 0.054 160.3)",
+          "oklch(95.0% 0.019 160.3)"
+        ]
+      },
+      "bubble-peach": {
+        "role": "tertiary",
+        "displayName": "Bubble Peach",
+        "canonical": "#ffd9c2",
+        "oklch": "oklch(91.1% 0.053 53.0)",
+        "tonalRamp": [
+          "oklch(15.0% 0.011 53.0)",
+          "oklch(26.4% 0.031 53.0)",
+          "oklch(37.9% 0.045 53.0)",
+          "oklch(49.3% 0.052 53.0)",
+          "oklch(60.7% 0.052 53.0)",
+          "oklch(72.1% 0.045 53.0)",
+          "oklch(83.6% 0.031 53.0)",
+          "oklch(95.0% 0.011 53.0)"
+        ]
+      },
+      "bubble-peach-ink": {
+        "role": "tertiary",
+        "displayName": "Bubble Peach Ink",
+        "canonical": "#8a3a12",
+        "oklch": "oklch(45.1% 0.120 43.4)",
+        "tonalRamp": [
+          "oklch(15.0% 0.025 43.4)",
+          "oklch(26.4% 0.072 43.4)",
+          "oklch(37.9% 0.103 43.4)",
+          "oklch(49.3% 0.118 43.4)",
+          "oklch(60.7% 0.118 43.4)",
+          "oklch(72.1% 0.103 43.4)",
+          "oklch(83.6% 0.072 43.4)",
+          "oklch(95.0% 0.025 43.4)"
+        ]
+      },
+      "bubble-sky": {
+        "role": "tertiary",
+        "displayName": "Bubble Sky",
+        "canonical": "#cbe6ff",
+        "oklch": "oklch(91.3% 0.045 246.2)",
+        "tonalRamp": [
+          "oklch(15.0% 0.009 246.2)",
+          "oklch(26.4% 0.027 246.2)",
+          "oklch(37.9% 0.038 246.2)",
+          "oklch(49.3% 0.044 246.2)",
+          "oklch(60.7% 0.044 246.2)",
+          "oklch(72.1% 0.038 246.2)",
+          "oklch(83.6% 0.027 246.2)",
+          "oklch(95.0% 0.009 246.2)"
+        ]
+      },
+      "bubble-sky-ink": {
+        "role": "tertiary",
+        "displayName": "Bubble Sky Ink",
+        "canonical": "#11508a",
+        "oklch": "oklch(42.6% 0.114 251.3)",
+        "tonalRamp": [
+          "oklch(15.0% 0.024 251.3)",
+          "oklch(26.4% 0.068 251.3)",
+          "oklch(37.9% 0.097 251.3)",
+          "oklch(49.3% 0.112 251.3)",
+          "oklch(60.7% 0.112 251.3)",
+          "oklch(72.1% 0.097 251.3)",
+          "oklch(83.6% 0.068 251.3)",
+          "oklch(95.0% 0.024 251.3)"
+        ]
+      },
+      "bubble-rose": {
+        "role": "tertiary",
+        "displayName": "Bubble Rose",
+        "canonical": "#ffd3e2",
+        "oklch": "oklch(90.9% 0.053 355.7)",
+        "tonalRamp": [
+          "oklch(15.0% 0.011 355.7)",
+          "oklch(26.4% 0.031 355.7)",
+          "oklch(37.9% 0.045 355.7)",
+          "oklch(49.3% 0.052 355.7)",
+          "oklch(60.7% 0.052 355.7)",
+          "oklch(72.1% 0.045 355.7)",
+          "oklch(83.6% 0.031 355.7)",
+          "oklch(95.0% 0.011 355.7)"
+        ]
+      },
+      "bubble-rose-ink": {
+        "role": "tertiary",
+        "displayName": "Bubble Rose Ink",
+        "canonical": "#8e2350",
+        "oklch": "oklch(44.2% 0.147 359.7)",
+        "tonalRamp": [
+          "oklch(15.0% 0.031 359.7)",
+          "oklch(26.4% 0.088 359.7)",
+          "oklch(37.9% 0.125 359.7)",
+          "oklch(49.3% 0.144 359.7)",
+          "oklch(60.7% 0.144 359.7)",
+          "oklch(72.1% 0.125 359.7)",
+          "oklch(83.6% 0.088 359.7)",
+          "oklch(95.0% 0.031 359.7)"
+        ]
+      },
+      "bubble-lime": {
+        "role": "tertiary",
+        "displayName": "Bubble Lime",
+        "canonical": "#e3f5b8",
+        "oklch": "oklch(94.2% 0.081 121.3)",
+        "tonalRamp": [
+          "oklch(15.0% 0.017 121.3)",
+          "oklch(26.4% 0.049 121.3)",
+          "oklch(37.9% 0.070 121.3)",
+          "oklch(49.3% 0.080 121.3)",
+          "oklch(60.7% 0.080 121.3)",
+          "oklch(72.1% 0.070 121.3)",
+          "oklch(83.6% 0.049 121.3)",
+          "oklch(95.0% 0.017 121.3)"
+        ]
+      },
+      "bubble-lime-ink": {
+        "role": "tertiary",
+        "displayName": "Bubble Lime Ink",
+        "canonical": "#4a6310",
+        "oklch": "oklch(46.3% 0.109 125.7)",
+        "tonalRamp": [
+          "oklch(15.0% 0.023 125.7)",
+          "oklch(26.4% 0.065 125.7)",
+          "oklch(37.9% 0.093 125.7)",
+          "oklch(49.3% 0.107 125.7)",
+          "oklch(60.7% 0.107 125.7)",
+          "oklch(72.1% 0.093 125.7)",
+          "oklch(83.6% 0.065 125.7)",
+          "oklch(95.0% 0.023 125.7)"
+        ]
+      },
+      "bubble-aqua": {
+        "role": "tertiary",
+        "displayName": "Bubble Aqua",
+        "canonical": "#c4f1f1",
+        "oklch": "oklch(92.7% 0.046 196.4)",
+        "tonalRamp": [
+          "oklch(15.0% 0.010 196.4)",
+          "oklch(26.4% 0.028 196.4)",
+          "oklch(37.9% 0.039 196.4)",
+          "oklch(49.3% 0.045 196.4)",
+          "oklch(60.7% 0.045 196.4)",
+          "oklch(72.1% 0.039 196.4)",
+          "oklch(83.6% 0.028 196.4)",
+          "oklch(95.0% 0.010 196.4)"
+        ]
+      },
+      "bubble-aqua-ink": {
+        "role": "tertiary",
+        "displayName": "Bubble Aqua Ink",
+        "canonical": "#0e5e60",
+        "oklch": "oklch(43.9% 0.071 197.6)",
+        "tonalRamp": [
+          "oklch(15.0% 0.015 197.6)",
+          "oklch(26.4% 0.042 197.6)",
+          "oklch(37.9% 0.060 197.6)",
+          "oklch(49.3% 0.069 197.6)",
+          "oklch(60.7% 0.069 197.6)",
+          "oklch(72.1% 0.060 197.6)",
+          "oklch(83.6% 0.042 197.6)",
+          "oklch(95.0% 0.015 197.6)"
+        ]
+      },
+      "bubble-butter": {
+        "role": "tertiary",
+        "displayName": "Bubble Butter",
+        "canonical": "#ffedb0",
+        "oklch": "oklch(94.6% 0.080 93.6)",
+        "tonalRamp": [
+          "oklch(15.0% 0.017 93.6)",
+          "oklch(26.4% 0.048 93.6)",
+          "oklch(37.9% 0.068 93.6)",
+          "oklch(49.3% 0.079 93.6)",
+          "oklch(60.7% 0.079 93.6)",
+          "oklch(72.1% 0.068 93.6)",
+          "oklch(83.6% 0.048 93.6)",
+          "oklch(95.0% 0.017 93.6)"
+        ]
+      },
+      "bubble-butter-ink": {
+        "role": "tertiary",
+        "displayName": "Bubble Butter Ink",
+        "canonical": "#7a5600",
+        "oklch": "oklch(47.9% 0.099 80.4)",
+        "tonalRamp": [
+          "oklch(15.0% 0.021 80.4)",
+          "oklch(26.4% 0.059 80.4)",
+          "oklch(37.9% 0.085 80.4)",
+          "oklch(49.3% 0.098 80.4)",
+          "oklch(60.7% 0.098 80.4)",
+          "oklch(72.1% 0.085 80.4)",
+          "oklch(83.6% 0.059 80.4)",
+          "oklch(95.0% 0.021 80.4)"
+        ]
+      },
+      "bubble-lilac": {
+        "role": "tertiary",
+        "displayName": "Bubble Lilac",
+        "canonical": "#dcd3ff",
+        "oklch": "oklch(88.8% 0.061 294.5)",
+        "tonalRamp": [
+          "oklch(15.0% 0.013 294.5)",
+          "oklch(26.4% 0.036 294.5)",
+          "oklch(37.9% 0.052 294.5)",
+          "oklch(49.3% 0.060 294.5)",
+          "oklch(60.7% 0.060 294.5)",
+          "oklch(72.1% 0.052 294.5)",
+          "oklch(83.6% 0.036 294.5)",
+          "oklch(95.0% 0.013 294.5)"
+        ]
+      },
+      "bubble-lilac-ink": {
+        "role": "tertiary",
+        "displayName": "Bubble Lilac Ink",
+        "canonical": "#46309e",
+        "oklch": "oklch(40.6% 0.168 285.3)",
+        "tonalRamp": [
+          "oklch(15.0% 0.035 285.3)",
+          "oklch(26.4% 0.101 285.3)",
+          "oklch(37.9% 0.144 285.3)",
+          "oklch(49.3% 0.166 285.3)",
+          "oklch(60.7% 0.166 285.3)",
+          "oklch(72.1% 0.144 285.3)",
+          "oklch(83.6% 0.101 285.3)",
+          "oklch(95.0% 0.035 285.3)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The key balance on the blue header and the landing headline; 3.4rem on the amount input."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Group name on the header, expense amount on detail, empty-state titles."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Section heads, group names in cards, bill amounts."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Sentences and descriptions; ss01 and cv11 on globally."
+      },
+      "body-strong": {
+        "displayName": "Body Strong",
+        "purpose": "Button labels, bill descriptions, names in rows."
+      },
+      "amount": {
+        "displayName": "Amount",
+        "purpose": "Tabular money figures in rows and cards, coloured by direction."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Sentence-case form labels."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Paid-by lines, shares under bubbles, day headings."
+      }
+    },
+    "shadows": [
+      {
+        "name": "card-rest",
+        "value": "0 1px 2px rgb(17 23 58 / 0.05), 0 10px 28px -14px rgb(17 23 58 / 0.18)",
+        "purpose": "Every card and the back button on paper (light)."
+      },
+      {
+        "name": "blue-lift",
+        "value": "0 2px 4px rgb(17 23 58 / 0.06), 0 18px 40px -18px rgb(33 57 184 / 0.45)",
+        "purpose": "Primary buttons (light)."
+      },
+      {
+        "name": "white-on-blue",
+        "value": "0 8px 20px -10px rgb(0 0 0 / 0.35)",
+        "purpose": "White pill on the blue header."
+      },
+      {
+        "name": "dark-card",
+        "value": "0 0 0 1px #232a55",
+        "purpose": "Cards in dark mode: hairline instead of shadow."
+      },
+      {
+        "name": "dark-lift",
+        "value": "0 18px 40px -18px rgb(0 0 0 / 0.7)",
+        "purpose": "Primary buttons in dark mode."
+      },
+      {
+        "name": "focus-halo",
+        "value": "0 0 0 4px var(--color-brand-soft)",
+        "purpose": "Field focus halo."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-press",
+        "value": "cubic-bezier(.2,.7,.2,1)",
+        "purpose": "140ms press scale on buttons (0.97), cards (0.99), bubbles (0.95)."
+      },
+      {
+        "name": "ease-out-expo",
+        "value": "cubic-bezier(.16,1,.3,1)",
+        "purpose": "Rise (320ms, 8px up + fade) and pop (260ms check badge)."
+      },
+      {
+        "name": "duration-press",
+        "value": "140ms",
+        "purpose": "Buttons, chips, segments."
+      },
+      {
+        "name": "duration-field",
+        "value": "120ms",
+        "purpose": "Field border and halo."
+      },
+      {
+        "name": "duration-bubble",
+        "value": "200ms",
+        "purpose": "Bubble ring and scale."
+      },
+      {
+        "name": "skeleton-pulse",
+        "value": "1.4s ease-in-out infinite",
+        "purpose": "Loading blocks pulse to 50% opacity."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "phone",
+        "value": "375px",
+        "purpose": "Design width."
+      },
+      {
+        "name": "hero-inset",
+        "value": "36rem",
+        "purpose": "Hero stops bleeding and becomes an inset 32px panel; also the column max width."
+      },
+      {
+        "name": "sm",
+        "value": "640px",
+        "purpose": "Split grid goes from 4 to 5 columns; landing headline grows."
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one main action per screen; docked full-width at 56px for Add expense.",
+      "html": "<button class=\"ds-btn-primary\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\"><path d=\"M12 5v14M5 12h14\"/></svg>Add expense</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:52px;padding:0 22px;border:none;border-radius:999px;background:var(--color-brand,#2c46d6);color:#fff;font:600 1rem/1 var(--font-sans,Geist,ui-sans-serif,sans-serif);box-shadow:0 2px 4px rgb(17 23 58/.06),0 18px 40px -18px rgb(33 57 184/.45);cursor:pointer;transition:transform 140ms cubic-bezier(.2,.7,.2,1),background-color 140ms ease}.ds-btn-primary:hover{background:var(--color-brand-2,#2139b8)}.ds-btn-primary:active{transform:scale(.97)}.ds-btn-primary:focus-visible{outline:2.5px solid var(--color-brand,#2c46d6);outline-offset:2px}"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Secondary actions on paper: Got it, Edit, New group.",
+      "html": "<button class=\"ds-btn-ghost\">Got it</button>",
+      "css": ".ds-btn-ghost{display:inline-flex;align-items:center;justify-content:center;height:40px;padding:0 17px;border:none;border-radius:999px;background:var(--color-card,#fff);color:var(--color-ink,#11173a);font:600 .92rem/1 var(--font-sans,Geist,ui-sans-serif,sans-serif);box-shadow:inset 0 0 0 1.5px var(--color-line-2,#cbd2e8);cursor:pointer;transition:transform 140ms cubic-bezier(.2,.7,.2,1),box-shadow 140ms ease}.ds-btn-ghost:hover{box-shadow:inset 0 0 0 1.5px var(--color-brand,#2c46d6)}.ds-btn-ghost:active{transform:scale(.97)}.ds-btn-ghost:focus-visible{outline:2.5px solid var(--color-brand,#2c46d6);outline-offset:2px}"
+    },
+    {
+      "name": "Hero Blue",
+      "kind": "custom",
+      "refersTo": "hero-blue",
+      "description": "Signature blue balance header with White and Glass pill actions.",
+      "html": "<section class=\"ds-hero\"><h1 class=\"ds-hero-name\">Goa Trip</h1><p class=\"ds-hero-sub\">You get back</p><p class=\"ds-hero-amt\">₹14,340</p><p class=\"ds-hero-note\">Across everyone in this group.</p><div class=\"ds-hero-row\"><button class=\"ds-btn-white\">Settle up</button><button class=\"ds-btn-glass\">Invite &amp; people</button></div></section>",
+      "css": ".ds-hero{background:var(--color-brand,#2c46d6);color:#fff;border-radius:0 0 32px 32px;padding:16px 20px 28px;font-family:var(--font-sans,Geist,ui-sans-serif,sans-serif)}.ds-hero-name{margin:12px 0 0;font:700 2rem/1.02 var(--font-display,'Bricolage Grotesque',sans-serif);letter-spacing:-.03em}.ds-hero-sub{margin:20px 0 0;font-size:.95rem;font-weight:500;color:var(--color-on-brand-2,#d3dbff)}.ds-hero-amt{margin:4px 0 0;font:700 3rem/1.02 var(--font-display,'Bricolage Grotesque',sans-serif);letter-spacing:-.03em;font-variant-numeric:tabular-nums lining-nums}.ds-hero-note{margin:4px 0 0;font-size:.875rem;color:var(--color-on-brand-2,#d3dbff)}.ds-hero-row{display:flex;gap:8px;margin-top:24px}.ds-btn-white,.ds-btn-glass{height:40px;padding:0 17px;border:none;border-radius:999px;font:600 .92rem/1 inherit;cursor:pointer;transition:transform 140ms cubic-bezier(.2,.7,.2,1),background-color 140ms}.ds-btn-white{background:#fff;color:#2c46d6;box-shadow:0 8px 20px -10px rgb(0 0 0/.35)}.ds-btn-white:hover{background:#f2f4ff}.ds-btn-glass{background:rgb(255 255 255/.14);color:#fff;box-shadow:inset 0 0 0 1.5px rgb(255 255 255/.28)}.ds-btn-glass:hover{background:rgb(255 255 255/.22)}.ds-btn-white:active,.ds-btn-glass:active{transform:scale(.97)}.ds-btn-white:focus-visible,.ds-btn-glass:focus-visible{outline:2.5px solid #fff;outline-offset:2px}"
+    },
+    {
+      "name": "Face-Bubble",
+      "kind": "custom",
+      "refersTo": "avatar-bubble",
+      "description": "Signature tappable face: blue ring, popping check badge and share when included; hairline ring and muted name when out.",
+      "html": "<div class=\"ds-bubbles\"><button class=\"ds-bubble\" aria-checked=\"true\"><span class=\"ds-bubble-ring\"><span class=\"ds-face\" style=\"background:#c8f0dc;color:#0f5e3e\">OP</span><span class=\"ds-check\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 6 9 17l-5-5\"/></svg></span></span><span class=\"ds-bubble-name\">You</span><span class=\"ds-bubble-sub\">₹800</span></button><button class=\"ds-bubble\" aria-checked=\"false\"><span class=\"ds-bubble-ring\"><span class=\"ds-face\" style=\"background:#ffd9c2;color:#8a3a12\">VS</span></span><span class=\"ds-bubble-name\">Vipul</span><span class=\"ds-bubble-sub\">out</span></button></div>",
+      "css": ".ds-bubbles{display:flex;gap:8px;font-family:var(--font-sans,Geist,ui-sans-serif,sans-serif)}.ds-bubble{display:flex;flex-direction:column;align-items:center;gap:6px;width:76px;background:none;border:none;padding:0;cursor:pointer}.ds-bubble-ring{position:relative;border-radius:999px;padding:3px;box-shadow:0 0 0 1.5px var(--color-line-2,#cbd2e8);transition:box-shadow 200ms,transform 200ms}.ds-bubble:hover .ds-bubble-ring{box-shadow:0 0 0 2px var(--color-brand,#2c46d6)}.ds-bubble[aria-checked=true] .ds-bubble-ring{box-shadow:0 0 0 3px var(--color-brand,#2c46d6)}.ds-bubble:active .ds-bubble-ring{transform:scale(.95)}.ds-bubble:focus-visible{outline:2.5px solid var(--color-brand,#2c46d6);outline-offset:2px;border-radius:12px}.ds-face{display:grid;place-items:center;width:56px;height:56px;border-radius:999px;font:700 21px/1 var(--font-display,'Bricolage Grotesque',sans-serif);letter-spacing:-.02em}.ds-check{position:absolute;right:-2px;bottom:-2px;display:grid;place-items:center;width:24px;height:24px;border-radius:999px;background:var(--color-brand,#2c46d6);color:#fff;box-shadow:0 0 0 3px var(--color-paper,#f2f4fb);animation:ds-pop 260ms cubic-bezier(.16,1,.3,1) both}@keyframes ds-pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}.ds-bubble-name{font-size:.82rem;font-weight:600;color:var(--color-muted,#646b92)}.ds-bubble[aria-checked=true] .ds-bubble-name{color:var(--color-ink,#11173a)}.ds-bubble-sub{margin-top:-4px;font-size:.75rem;color:var(--color-muted,#646b92);font-variant-numeric:tabular-nums}.ds-bubble[aria-checked=true] .ds-bubble-sub{font-weight:600;color:var(--color-brand,#2c46d6)}"
+    },
+    {
+      "name": "Bill Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "White 24px card with pastel category tile, Bricolage amount and a direction pill.",
+      "html": "<a class=\"ds-bill\" href=\"#\"><span class=\"ds-tile\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z\"/></svg></span><span class=\"ds-bill-main\"><span class=\"ds-bill-desc\">Flights to Goa</span><span class=\"ds-bill-amt\">₹24,000</span><span class=\"ds-bill-who\">You paid</span></span><span class=\"ds-bill-side\"><span class=\"ds-pill-owed\">+₹20,000</span><span class=\"ds-bill-hint\">you lent</span></span></a>",
+      "css": ".ds-bill{display:flex;align-items:center;gap:16px;padding:16px;border-radius:24px;background:var(--color-card,#fff);color:var(--color-ink,#11173a);text-decoration:none;box-shadow:var(--shadow-card,0 1px 2px rgb(17 23 58/.05),0 10px 28px -14px rgb(17 23 58/.18));font-family:var(--font-sans,Geist,ui-sans-serif,sans-serif);transition:transform 140ms}.ds-bill:active{transform:scale(.99)}.ds-bill:focus-visible{outline:2.5px solid var(--color-brand,#2c46d6);outline-offset:2px}.ds-tile{display:grid;place-items:center;width:52px;height:52px;flex-shrink:0;border-radius:18px;background:#cbe6ff;color:#11508a}.ds-bill-main{display:flex;flex-direction:column;flex:1;min-width:0}.ds-bill-desc{font-weight:600}.ds-bill-amt{margin-top:2px;font:700 1.3rem/1.02 var(--font-display,'Bricolage Grotesque',sans-serif);letter-spacing:-.03em;font-variant-numeric:tabular-nums lining-nums}.ds-bill-who{font-size:.82rem;color:var(--color-muted,#646b92)}.ds-bill-side{text-align:right}.ds-pill-owed{display:inline-block;padding:4px 10px;border-radius:999px;background:var(--color-owed-bg,#dcf4e9);color:var(--color-owed,#0b815a);font-size:.8rem;font-weight:600;font-variant-numeric:tabular-nums}.ds-bill-hint{display:block;margin-top:4px;font-size:.72rem;color:var(--color-muted,#646b92)}"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "White 16px-rounded field; blue border and wash halo on focus.",
+      "html": "<label class=\"ds-label\" for=\"ds-f\">What for</label><input id=\"ds-f\" class=\"ds-field\" placeholder=\"Dinner, cab to airport…\">",
+      "css": ".ds-label{display:block;margin-bottom:8px;font:600 .85rem/1.3 var(--font-sans,Geist,ui-sans-serif,sans-serif);color:var(--color-ink-2,#394066)}.ds-field{width:100%;height:52px;padding:0 16px;background:var(--color-card,#fff);color:var(--color-ink,#11173a);border:1.5px solid var(--color-line,#e3e7f3);border-radius:16px;font:400 1rem var(--font-sans,Geist,ui-sans-serif,sans-serif);outline:none;transition:border-color 120ms,box-shadow 120ms}.ds-field::placeholder{color:var(--color-muted,#646b92)}.ds-field:hover{border-color:var(--color-line-2,#cbd2e8)}.ds-field:focus,.ds-field:focus-visible{border-color:var(--color-brand,#2c46d6);box-shadow:0 0 0 4px var(--color-brand-soft,#e5eaff)}"
+    },
+    {
+      "name": "Category Chip",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Pill chip with line icon; selected fills royal blue.",
+      "html": "<div class=\"ds-chips\"><button class=\"ds-chip\" aria-pressed=\"true\">Food</button><button class=\"ds-chip\" aria-pressed=\"false\">Travel</button><button class=\"ds-chip\" aria-pressed=\"false\">Stay</button></div>",
+      "css": ".ds-chips{display:flex;gap:8px}.ds-chip{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 15px;border:none;border-radius:999px;background:var(--color-card,#fff);color:var(--color-ink-2,#394066);font:550 .92rem/1 var(--font-sans,Geist,ui-sans-serif,sans-serif);box-shadow:inset 0 0 0 1.5px var(--color-line,#e3e7f3);cursor:pointer;transition:background-color 140ms,color 140ms,box-shadow 140ms}.ds-chip:hover{box-shadow:inset 0 0 0 1.5px var(--color-line-2,#cbd2e8)}.ds-chip[aria-pressed=true]{background:var(--color-brand,#2c46d6);color:#fff;box-shadow:none}.ds-chip:focus-visible{outline:2.5px solid var(--color-brand,#2c46d6);outline-offset:2px}"
+    },
+    {
+      "name": "Segmented Control",
+      "kind": "nav",
+      "refersTo": "segmented",
+      "description": "Blue-wash pill track for split mode and theme.",
+      "html": "<div class=\"ds-seg\" role=\"tablist\"><button role=\"tab\" aria-selected=\"true\">Equally</button><button role=\"tab\" aria-selected=\"false\">Amounts</button><button role=\"tab\" aria-selected=\"false\">Shares</button></div>",
+      "css": ".ds-seg{display:inline-flex;gap:2px;padding:4px;border-radius:999px;background:var(--color-brand-soft,#e5eaff)}.ds-seg>button{height:34px;padding:0 15px;border:none;border-radius:999px;background:transparent;color:var(--color-brand,#2c46d6);font:600 .88rem/1 var(--font-sans,Geist,ui-sans-serif,sans-serif);cursor:pointer;transition:background-color 140ms,color 140ms}.ds-seg>button:hover{background:rgb(44 70 214/.08)}.ds-seg>button[aria-selected=true]{background:var(--color-brand,#2c46d6);color:#fff}.ds-seg>button:focus-visible{outline:2.5px solid var(--color-brand,#2c46d6);outline-offset:2px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Faces on Royal Blue",
+    "overview": "Tab is a bright, phone-first ledger where your friends are the interface. People appear as big pastel face-bubbles everywhere money touches them, so \"who\" is read before \"how much\". A single saturated royal blue owns the shell: the full-bleed balance header, every primary action, every selection ring. Everything else sits on a cool near-white ground as pure white, softly lifted cards with generous rounding. The mood is friendly, current and quick, never childish: the playful pieces (pastel faces, pastel category tiles, a pop on the check badge) frame the numbers but never hide or slow them.\n\nDensity is low and thumb-sized. Controls are 40 to 56px tall, cards breathe at 16px inside, and each screen answers one question in its first viewport: your balance in one sentence on blue, who is in as bubbles, then bills as cards. The design rejects the category default of grey ledger rows with tiny initials; it also left behind the product's older cream-and-serif look entirely.\n\nLight and dark are equal citizens. Dark is a deep navy ground with indigo cards and a slightly brighter blue, not an inverted light theme; the pastel bubbles and tiles keep their daylight colours in both.",
+    "keyCharacteristics": [
+      "One brand hue (royal blue) carries shell, primary action and selection; money direction uses mint and coral only.",
+      "Pastel face-bubbles with deep-toned initials stand in for people everywhere.",
+      "White cards at 24px radius on a cool paper ground; the blue header has 32px rounded bottom corners.",
+      "Bricolage Grotesque for headings and big amounts; Geist for all UI text, with tabular numerals on every figure.",
+      "Pill-shaped buttons, chips and segmented controls; a fixed full-width blue action docked at the bottom.",
+      "Mobile-first at 375px; desktop is the same phone column centred (max 36rem)."
+    ],
+    "rules": [
+      {
+        "name": "The One Blue Rule",
+        "body": "Royal blue is the only brand hue. It marks the shell, the primary action and what is selected; it is never used for money direction and never shares a screen with a second accent.",
+        "section": "colors"
+      },
+      {
+        "name": "The Words-and-Colour Rule",
+        "body": "Money direction is always carried by mint or coral *and* a word (\"gets\", \"owes\", \"you lent\", \"you owe\", \"+\", \"−\"). Colour alone never states who owes whom.",
+        "section": "colors"
+      },
+      {
+        "name": "The Big Number Rule",
+        "body": "The most important amount on a screen is set in Bricolage at display size; everything else that is money uses Geist bold with tabular numerals.",
+        "section": "typography"
+      },
+      {
+        "name": "The No-Eyebrow Rule",
+        "body": "Labels are sentence case at 0.85rem. There are no uppercase kickers or tracked-out eyebrows above headings.",
+        "section": "typography"
+      },
+      {
+        "name": "The Hairline-in-the-Dark Rule",
+        "body": "In dark mode, separation comes from a 1px hairline ring, never from a shadow.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do show people as pastel face-bubbles wherever money touches them; read \"who\" before \"how much\".",
+      "Do keep Royal Blue (#2c46d6) for the shell, the primary action and selection, and nothing else.",
+      "Do pair every mint or coral amount with a word or sign that states direction.",
+      "Do set every figure with tabular, lining numerals, and the screen's key amount in Bricolage at display size.",
+      "Do keep the one common action docked at the bottom as a full-width 56px blue pill.",
+      "Do use 24px cards on Cool Paper, pill-shaped controls and 1.5px inset rings for outlines.",
+      "Do swap shadows for 1px hairlines in dark mode and lighten blue text to #9cadff on navy.",
+      "Do design at 375px first; on desktop keep the same centred 36rem column."
+    ],
+    "donts": [
+      "Don't fall back to grey ledger rows with tiny initials; faces are big, pastel and tappable.",
+      "Don't introduce a second brand accent or use blue to signal money direction.",
+      "Don't rely on colour alone for owe/get-back.",
+      "Don't add uppercase eyebrows or kickers above headings.",
+      "Don't use sharp corners or square avatars.",
+      "Don't let playful touches (pastels, pops, tiles) cover, crowd or delay the numbers.",
+      "Don't bring back the old cream ground or serif display type."
+    ]
+  }
+}

@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/session";
-import { loadGroupFor, clientMembers, collections, parseId } from "@/lib/groups";
+import { loadGroupFor, clientMembers, collections, parseId, isTracker } from "@/lib/groups";
 import { Page, TopBar } from "@/components/ui";
 import { ExpenseForm } from "../../../expense-form";
 
@@ -18,9 +18,11 @@ export default async function Edit({ params }: PageProps<"/g/[id]/e/[eid]/edit">
     <Page>
       <TopBar back={`/g/${id}/e/${eid}`} title="Edit expense" />
       <ExpenseForm
+        key={e.version}
         groupId={id}
         members={clientMembers(group, me.id)}
         meId={me.id}
+        tracker={isTracker(group)}
         initial={{
           expenseId: eid,
           version: e.version,

@@ -6,34 +6,55 @@ export function Page({ children, className = "" }: { children: React.ReactNode; 
   return <main className={`mx-auto w-full max-w-xl px-5 pb-36 pt-[max(env(safe-area-inset-top),1rem)] ${className}`}>{children}</main>;
 }
 
-export function TopBar({ back, title, right }: { back?: string; title?: React.ReactNode; right?: React.ReactNode }) {
+/** Back on the left, the screen's title centred (it is the page's h1), an action on the right. */
+export function TopBar({ back, title, right, onBlue }: { back?: string; title?: React.ReactNode; right?: React.ReactNode; onBlue?: boolean }) {
   return (
-    <header className="flex h-14 items-center gap-2">
+    <header className="relative flex h-14 items-center justify-between gap-2">
       {back ? (
-        <Link href={back} aria-label="Back" className="-ml-2 grid size-10 place-items-center rounded-full hover:bg-card">
-          <ChevronLeft className="size-5" strokeWidth={2} />
+        <Link
+          href={back}
+          aria-label="Back"
+          className={`relative z-10 grid size-10 place-items-center rounded-full ${onBlue ? "bg-white/15 text-white hover:bg-white/25" : "bg-card text-ink shadow-[var(--shadow-card)] hover:text-brand"}`}
+        >
+          <ChevronLeft className="size-5" strokeWidth={2.25} />
         </Link>
+      ) : <span />}
+      {title ? (
+        <h1 className={`display pointer-events-none absolute inset-x-16 truncate text-center text-[1.2rem] ${onBlue ? "text-white" : "text-ink"}`}>{title}</h1>
       ) : null}
-      <div className="min-w-0 flex-1 truncate text-[0.95rem] font-medium text-muted">{title}</div>
-      {right}
+      <div className="relative z-10 flex items-center">{right}</div>
     </header>
   );
 }
 
-export function Avatar({ name, color, size = 36, dim }: { name: string; color: string; size?: number; dim?: boolean }) {
-  const initials = name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0]!.toUpperCase())
-    .join("");
+// Pastel face-bubbles: [background, initials]. Stored member colours map onto these.
+const BUBBLES: [string, string][] = [
+  ["#c8f0dc", "#0f5e3e"],
+  ["#ffd9c2", "#8a3a12"],
+  ["#cbe6ff", "#11508a"],
+  ["#ffd3e2", "#8e2350"],
+  ["#e3f5b8", "#4a6310"],
+  ["#c4f1f1", "#0e5e60"],
+  ["#ffedb0", "#7a5600"],
+  ["#dcd3ff", "#46309e"],
+];
+const LEGACY = ["#2F5D50", "#8A4B2E", "#3C4F7A", "#7A3E5C", "#5C6B2E", "#2E6A73", "#8C6A1F", "#5B4A86"];
+export function bubbleColors(color: string): [string, string] {
+  const i = LEGACY.indexOf(color);
+  if (i >= 0) return BUBBLES[i];
+  let h = 0;
+  for (const c of color) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return BUBBLES[h % BUBBLES.length];
+}
+
+/** A person's face: their Google photo, otherwise a cartoon picked from their id or name. */
+export function Avatar({ name, color, size = 36, dim, picture, seed }: { name: string; color: string; size?: number; dim?: boolean; picture?: string; seed?: string }) {
+  const [bg] = bubbleColors(color);
+  const src = picture || `/api/face/${encodeURIComponent(seed || name || "?")}`;
   return (
-    <span
-      aria-hidden
-      className="inline-grid shrink-0 place-items-center rounded-full font-semibold text-white"
-      style={{ width: size, height: size, background: color, fontSize: size * 0.38, opacity: dim ? 0.45 : 1 }}
-    >
-      {initials || "?"}
+    <span aria-hidden className="inline-block shrink-0 overflow-hidden rounded-full" style={{ width: size, height: size, background: bg, opacity: dim ? 0.45 : 1 }}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={src} alt="" width={size} height={size} decoding="async" referrerPolicy="no-referrer" className={`size-full object-cover ${picture ? "" : "translate-y-[6%] scale-[1.08]"}`} />
     </span>
   );
 }
@@ -56,7 +77,7 @@ export function Money({ paise, className = "" }: { paise: number; className?: st
 export function ErrorText({ children }: { children?: React.ReactNode }) {
   if (!children) return null;
   return (
-    <p role="alert" className="mt-3 rounded-xl bg-owe-bg px-4 py-3 text-sm text-owe">
+    <p role="alert" className="mt-3 rounded-2xl bg-owe-bg px-4 py-3 text-sm font-medium text-owe">
       {children}
     </p>
   );

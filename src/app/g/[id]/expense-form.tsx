@@ -1,9 +1,9 @@
 "use client";
 
-import { useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { upload } from "@vercel/blob/client";
-import { Camera, X, Minus, Plus, ChevronDown, Loader2 } from "lucide-react";
+import { Camera, Check, X, Minus, Plus, ChevronDown, Loader2, Image as ImageIcon } from "lucide-react";
 import { saveExpense } from "@/app/actions/expenses";
 import { computeSplits, formatINR, parseAmount, paiseToInput, SplitError, type SplitMode } from "@/lib/money";
 import { Avatar, ErrorText } from "@/components/ui";
@@ -63,19 +63,19 @@ async function toJpeg(file: File): Promise<Blob> {
   }
 }
 
-export function ExpenseForm({
-  groupId,
-  members,
-  meId,
-  lastSplit,
-  initial,
-}: {
-  groupId: string;
-  members: ClientMember[];
-  meId: string;
-  lastSplit?: { mode: SplitMode; memberIds: string[] };
-  initial?: ExpenseInitial;
-}) {
+/** `tracker`: a spend-tracker group, where you only note who was there (always an equal split). */
+type FormProps = { groupId: string; members: ClientMember[]; meId: string; initial?: ExpenseInitial; tracker?: boolean };
+
+/**
+ * Next.js keeps visited pages alive (React Activity), so a form would come back with the last
+ * expense's values and idempotency key. Remount it with fresh state after every successful save.
+ */
+export function ExpenseForm(props: FormProps) {
+  const [round, setRound] = useState(0);
+  return <ExpenseFormInner key={round} {...props} onSaved={() => setRound((r) => r + 1)} />;
+}
+
+function ExpenseFormInner({ groupId, members, meId, initial, onSaved, tracker }: FormProps & { onSaved: () => void }) {
   const router = useRouter();
   const [clientId] = useState(() => crypto.randomUUID());
   const [pending, startSave] = useTransition();
@@ -94,12 +94,10 @@ export function ExpenseForm({
   const [date, setDate] = useState(initial?.date ?? today());
   const [note, setNote] = useState(initial?.note ?? "");
   const [moreOpen, setMoreOpen] = useState(!!initial?.note);
-  const [mode, setMode] = useState<SplitMode>(initial?.mode ?? lastSplit?.mode ?? "equal");
+  const [mode, setMode] = useState<SplitMode>(initial?.mode ?? "equal");
 
-  const defaultIncluded = initial
-    ? initial.splits.map((s) => s.memberId)
-    : (lastSplit?.memberIds.filter((m) => activeIds.includes(m)) ?? activeIds);
-  const [included, setIncluded] = useState<Set<string>>(new Set(defaultIncluded.length ? defaultIncluded : activeIds));
+  // New bills default to everyone currently in the group, so late joiners are never left out.
+  const [included, setIncluded] = useState<Set<string>>(new Set(initial ? initial.splits.map((s) => s.memberId) : activeIds));
   const [exact, setExact] = useState<Record<string, string>>(() =>
     Object.fromEntries(initial?.mode === "exact" ? initial.splits.map((s) => [s.memberId, paiseToInput(s.amount)]) : []),
   );
@@ -111,6 +109,16 @@ export function ExpenseForm({
   const [preview, setPreview] = useState(initial?.receiptUrl ?? "");
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const camRef = useRef<HTMLInputElement>(null);
+  const [pickOpen, setPickOpen] = useState(false);
+  useEffect(() => {
+    if (!pickOpen) return;
+    const close = (e: Event) => { if (!(e.target as Element).closest?.("[role=menu],[aria-haspopup=menu]")) setPickOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setPickOpen(false); };
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("pointerdown", close); document.removeEventListener("keydown", esc); };
+  }, [pickOpen]);
 
   const amount = parseAmount(amountText);
   const isSum = amountText.includes("+") && amount !== null;
@@ -182,6 +190,7 @@ export function ExpenseForm({
         note,
       });
       if (res.error) return setError(res.error);
+      onSaved();
       router.push(initial ? `/g/${groupId}/e/${initial.expenseId}` : `/g/${groupId}`);
       router.refresh();
     });
@@ -191,8 +200,8 @@ export function ExpenseForm({
     <form onSubmit={submit} className="mt-2">
       {/* Amount */}
       <label htmlFor="amount" className="sr-only">Amount</label>
-      <div className="flex items-baseline gap-1 border-b-2 border-ink pb-2">
-        <span className="text-[2.5rem] font-light text-muted">₹</span>
+      <div className="card flex items-baseline justify-center gap-1 px-5 pb-4 pt-6 focus-within:shadow-[0_0_0_2px_var(--color-brand)]">
+        <span className="display text-[2.4rem] text-muted">₹</span>
         <input
           id="amount"
           inputMode="decimal"
@@ -201,10 +210,11 @@ export function ExpenseForm({
           value={amountText}
           onChange={(e) => setAmountText(e.target.value.replace(/[^\d.,+ ]/g, ""))}
           placeholder="0"
-          className="num w-full bg-transparent text-[3rem] font-semibold tracking-tight outline-none placeholder:text-line-2"
+          className="display num w-auto min-w-[1ch] max-w-full bg-transparent text-[3.4rem] outline-none placeholder:text-line-2"
+          style={{ fieldSizing: "content" } as React.CSSProperties}
         />
       </div>
-      <div className="mt-1 h-5 text-sm text-muted">{isSum ? <>= <span className="num">{formatINR(amount!)}</span></> : amountText && amount === null ? <span className="text-owe">Numbers only, e.g. 1250 or 450+120</span> : null}</div>
+      <div className="mt-2 h-5 text-center text-sm text-muted">{isSum ? <>= <span className="num">{formatINR(amount!)}</span></> : amountText && amount === null ? <span className="text-owe">Numbers only, e.g. 1250 or 450+120</span> : null}</div>
 
       {/* Description + receipt */}
       <div className="mt-4 flex gap-3">
@@ -223,13 +233,13 @@ export function ExpenseForm({
           />
         </div>
         <div>
-          <span className="label">Bill</span>
+          <span className="label">Receipt</span>
           {preview ? (
             <div className="relative size-[3.25rem]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={preview} alt="Receipt" className="size-full rounded-[14px] object-cover ring-1 ring-line" />
+              <img src={preview} alt="Receipt" className="size-full rounded-[16px] object-cover ring-1 ring-line" />
               {uploading ? (
-                <span className="absolute inset-0 grid place-items-center rounded-[14px] bg-black/40"><Loader2 className="size-5 animate-spin text-white" /></span>
+                <span className="absolute inset-0 grid place-items-center rounded-[16px] bg-black/40"><Loader2 className="size-5 animate-spin text-white" /></span>
               ) : (
                 <button type="button" aria-label="Remove photo" onClick={() => { setPreview(""); setReceiptUrl(""); }} className="absolute -right-2 -top-2 grid size-6 place-items-center rounded-full bg-ink text-paper">
                   <X className="size-3.5" />
@@ -237,11 +247,25 @@ export function ExpenseForm({
               )}
             </div>
           ) : (
-            <button type="button" onClick={() => fileRef.current?.click()} className="grid size-[3.25rem] place-items-center rounded-[14px] bg-card ring-[1.5px] ring-line hover:ring-ink" aria-label="Add a photo of the bill">
-              <Camera className="size-5" strokeWidth={1.75} />
-            </button>
+            <div className="relative">
+              <button type="button" onClick={() => setPickOpen((o) => !o)} aria-expanded={pickOpen} aria-haspopup="menu" className="grid size-[3.25rem] place-items-center rounded-[16px] bg-brand-soft text-brand hover:bg-brand hover:text-on-brand" aria-label="Add a photo of the receipt">
+                <Camera className="size-5" strokeWidth={1.75} />
+              </button>
+              {pickOpen ? (
+                <div role="menu" className="grow absolute right-0 top-[calc(100%+0.5rem)] z-30 w-48 overflow-hidden rounded-[18px] bg-card p-1.5 shadow-[var(--shadow-lift)] ring-1 ring-line">
+                  <button type="button" role="menuitem" className="flex w-full items-center gap-2.5 rounded-[12px] px-3 py-2.5 text-left text-[0.95rem] font-medium hover:bg-brand-soft" onClick={() => { setPickOpen(false); camRef.current?.click(); }}>
+                    <Camera className="size-[18px] text-brand" /> Take photo
+                  </button>
+                  <button type="button" role="menuitem" className="flex w-full items-center gap-2.5 rounded-[12px] px-3 py-2.5 text-left text-[0.95rem] font-medium hover:bg-brand-soft" onClick={() => { setPickOpen(false); fileRef.current?.click(); }}>
+                    <ImageIcon className="size-[18px] text-brand" /> From gallery
+                  </button>
+                </div>
+              ) : null}
+            </div>
           )}
-          <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => onFile(e.target.files?.[0])} />
+          {/* capture opens the camera straight away on phones; the other input opens the photo picker. */}
+          <input ref={camRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ""; }} />
+          <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ""; }} />
         </div>
       </div>
 
@@ -256,20 +280,18 @@ export function ExpenseForm({
       {/* Paid by */}
       <fieldset className="mt-7">
         <legend className="label">Paid by</legend>
-        <div className="flex flex-wrap gap-2">
+        <div role="radiogroup" aria-label="Paid by" className="-mx-5 flex gap-3 overflow-x-auto px-5 pb-1 pt-1 [scrollbar-width:none]">
           {people.filter((m) => !m.removed || m.id === paidBy).map((m) => (
-            <button type="button" key={m.id} className="chip" aria-pressed={paidBy === m.id} onClick={() => setPaidBy(m.id)}>
-              {m.isMe ? "You" : m.name}
-            </button>
+            <Bubble key={m.id} member={m} on={paidBy === m.id} role="radio" size={48} onClick={() => setPaidBy(m.id)} />
           ))}
         </div>
       </fieldset>
 
       {/* Split */}
       <fieldset className="mt-7">
-        <div className="flex items-end justify-between">
-          <legend className="label mb-0">Split</legend>
-          <div role="tablist" aria-label="Split mode" className="flex rounded-full bg-card p-1 ring-1 ring-line">
+        <div className="flex items-center justify-between gap-3">
+          <legend className="label mb-0">{tracker ? "Who was there" : "Split"}</legend>
+          {tracker ? null : <div role="tablist" aria-label="Split mode" className="seg">
             {(["equal", "exact", "shares"] as const).map((m) => (
               <button
                 type="button"
@@ -277,52 +299,65 @@ export function ExpenseForm({
                 key={m}
                 aria-selected={mode === m}
                 onClick={() => {
-                  if (m === "exact" && amount && Object.keys(exact).length === 0) {
-                    // Seed with the current equal split so people only adjust what differs.
-                    const seed = computeSplits(amount, "equal", people.filter((p) => included.has(p.id)).map((p) => ({ memberId: p.id })));
+                  if (m === mode) return;
+                  // Carry "who's in" across modes so nobody silently reappears or drops out.
+                  const inNow =
+                    mode === "equal" ? [...included]
+                    : mode === "shares" ? people.filter((p) => (shares[p.id] ?? 0) > 0).map((p) => p.id)
+                    : people.filter((p) => !!parseAmount(exact[p.id] || "0")).map((p) => p.id);
+                  const keepLocked = (id: string) => people.find((p) => p.id === id)?.removed;
+                  if (m === "equal") setIncluded(new Set(inNow));
+                  if (m === "shares") {
+                    setShares(Object.fromEntries(people.map((p) => [p.id, keepLocked(p.id) ? (shares[p.id] ?? 0) : inNow.includes(p.id) ? Math.max(1, mode === "shares" ? (shares[p.id] ?? 1) : 1) : 0])));
+                  }
+                  if (m === "exact" && amount && inNow.length) {
+                    // Seed with an equal split of the same people so they only adjust what differs.
+                    const seed = computeSplits(amount, "equal", inNow.map((memberId) => ({ memberId })));
                     setExact(Object.fromEntries(seed.map((s) => [s.memberId, paiseToInput(s.amount)])));
                   }
                   setMode(m);
                 }}
-                className={`h-8 rounded-full px-3 text-sm font-medium transition-colors ${mode === m ? "bg-ink text-paper" : "text-ink-2"}`}
               >
                 {m === "equal" ? "Equally" : m === "exact" ? "Amounts" : "Shares"}
               </button>
             ))}
-          </div>
+          </div>}
         </div>
 
-        <ul className="mt-3 rule">
-          {people.map((m) => {
-            const share = preview_.map.get(m.id);
-            const on = mode === "equal" ? included.has(m.id) : mode === "shares" ? (shares[m.id] ?? 0) > 0 : !!parseAmount(exact[m.id] || "0");
-            return (
-              <li key={m.id} className="flex min-h-14 items-center gap-3 border-b border-line py-2">
-                {mode === "equal" ? (
-                  <button
-                    type="button"
+        {mode === "equal" ? (
+          <ul className="mt-4 grid grid-cols-4 gap-x-2 gap-y-4 sm:grid-cols-5">
+            {people.map((m) => {
+              const share = preview_.map.get(m.id);
+              const on = included.has(m.id);
+              return (
+                <li key={m.id} className="flex justify-center">
+                  <Bubble
+                    member={m}
+                    on={on}
                     role="checkbox"
-                    aria-checked={on}
-                    disabled={m.removed && !on}
+                    disabled={m.removed}
+                    sub={m.removed ? "left" : !on ? (tracker ? "not there" : "out") : share ? formatINR(share) : tracker ? "there" : "in"}
                     onClick={() => {
                       const n = new Set(included);
                       if (n.has(m.id)) n.delete(m.id); else n.add(m.id);
                       setIncluded(n);
                     }}
-                    className="flex flex-1 items-center gap-3 text-left"
-                  >
-                    <span className={`grid size-5 place-items-center rounded-md border-[1.5px] ${on ? "border-ink bg-ink text-paper" : "border-line-2"}`}>
-                      {on ? <svg viewBox="0 0 12 12" className="size-3" aria-hidden><path d="M2.5 6.2 5 8.5l4.5-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg> : null}
-                    </span>
-                    <Avatar name={m.name} color={m.color} size={28} dim={m.removed} />
-                    <span className={`flex-1 ${on ? "" : "text-muted"}`}>{m.isMe ? "You" : m.name}{m.removed ? " (left)" : ""}</span>
-                  </button>
-                ) : (
-                  <div className="flex flex-1 items-center gap-3">
-                    <Avatar name={m.name} color={m.color} size={28} dim={m.removed} />
-                    <span className={`flex-1 ${on ? "" : "text-muted"}`}>{m.isMe ? "You" : m.name}{m.removed ? " (left)" : ""}</span>
-                  </div>
-                )}
+                  />
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <ul className="card mt-4 divide-y divide-line px-4">
+          {people.map((m) => {
+            const share = preview_.map.get(m.id);
+            const on = mode === "shares" ? (shares[m.id] ?? 0) > 0 : !!parseAmount(exact[m.id] || "0");
+            return (
+              <li key={m.id} className="flex min-h-16 items-center gap-3 py-2.5">
+                <div className="flex flex-1 items-center gap-3">
+                  <Avatar name={m.name} color={m.color} picture={m.picture} size={40} dim={m.removed} />
+                  <span className={`flex-1 font-medium ${on ? "" : "text-muted"}`}>{m.isMe ? "You" : m.name}{m.removed ? " (left, locked)" : ""}</span>
+                </div>
 
                 {mode === "exact" ? (
                   <div className="flex items-center gap-1">
@@ -334,30 +369,30 @@ export function ExpenseForm({
                       value={exact[m.id] ?? ""}
                       placeholder="0"
                       onChange={(e) => setExact({ ...exact, [m.id]: e.target.value.replace(/[^\d.]/g, "") })}
+                      readOnly={m.removed}
                     />
                   </div>
                 ) : mode === "shares" ? (
                   <div className="flex items-center gap-2">
                     <span className="num w-20 text-right text-sm text-muted">{share ? formatINR(share) : ""}</span>
-                    <div className="flex items-center rounded-full ring-1 ring-line-2">
-                      <button type="button" aria-label={`Fewer shares for ${m.name}`} className="grid size-9 place-items-center" onClick={() => setShares({ ...shares, [m.id]: Math.max(0, (shares[m.id] ?? 0) - 1) })}><Minus className="size-4" /></button>
-                      <span className="num w-6 text-center font-medium">{shares[m.id] ?? 0}</span>
-                      <button type="button" aria-label={`More shares for ${m.name}`} className="grid size-9 place-items-center" onClick={() => setShares({ ...shares, [m.id]: Math.min(99, (shares[m.id] ?? 0) + 1) })}><Plus className="size-4" /></button>
+                    <div className="flex items-center rounded-full bg-brand-soft text-brand">
+                      <button type="button" disabled={m.removed} aria-label={`Fewer shares for ${m.name}`} className="grid size-9 place-items-center disabled:opacity-40" onClick={() => setShares({ ...shares, [m.id]: Math.max(0, (shares[m.id] ?? 0) - 1) })}><Minus className="size-4" /></button>
+                      <span className="num w-6 text-center font-bold">{shares[m.id] ?? 0}</span>
+                      <button type="button" disabled={m.removed} aria-label={`More shares for ${m.name}`} className="grid size-9 place-items-center disabled:opacity-40" onClick={() => setShares({ ...shares, [m.id]: Math.min(99, (shares[m.id] ?? 0) + 1) })}><Plus className="size-4" /></button>
                     </div>
                   </div>
-                ) : (
-                  <span className="num text-right font-medium">{share ? formatINR(share) : <span className="text-faint">—</span>}</span>
-                )}
+                ) : null}
               </li>
             );
           })}
         </ul>
+        )}
         {mode === "exact" && amount ? (
-          <p className={`mt-2 text-sm ${exactAssigned === amount ? "text-owed" : "text-owe"}`}>
+          <p className={`mt-3 text-sm font-semibold ${exactAssigned === amount ? "text-owed" : "text-owe"}`}>
             {exactAssigned === amount ? "All assigned." : exactAssigned < amount ? `${formatINR(amount - exactAssigned)} left to assign` : `${formatINR(exactAssigned - amount)} over the total`}
           </p>
         ) : mode === "equal" && amount && included.size > 0 ? (
-          <p className="mt-2 text-sm text-muted">{included.size} {included.size === 1 ? "person" : "people"}, about {formatINR(Math.floor(amount / included.size))} each</p>
+          <p className="mt-3 text-center text-sm text-muted">{included.size} {included.size === 1 ? "person" : "people"} {tracker ? "there" : "in"} · tap a face to leave them out</p>
         ) : null}
       </fieldset>
 
@@ -383,13 +418,40 @@ export function ExpenseForm({
 
       <ErrorText>{error}</ErrorText>
 
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-paper pb-[max(env(safe-area-inset-bottom),0.75rem)] pt-3">
+      <div className="fixed inset-x-0 bottom-0 z-20 bg-gradient-to-t from-paper via-paper/95 to-paper/0 pb-[max(env(safe-area-inset-bottom),0.9rem)] pt-6">
         <div className="mx-auto max-w-xl px-5">
-          <button type="submit" className="btn btn-ink w-full" disabled={pending || uploading}>
-            {pending ? "Saving…" : uploading ? "Uploading photo…" : initial ? "Save changes" : amount ? `Add ${formatINR(amount)}` : "Add expense"}
+          <button type="submit" className="btn btn-ink h-14 w-full text-[1.05rem]" disabled={pending || uploading}>
+            {pending ? "Saving…" : uploading ? "Uploading photo…" : initial ? "Save changes" : amount ? `Add ${formatINR(amount)}` : tracker ? "Add spend" : "Add expense"}
           </button>
         </div>
       </div>
     </form>
+  );
+}
+
+/** A tappable face: blue ring and check badge when on, dimmed when off. */
+function Bubble({ member: m, on, onClick, role, disabled, sub, size = 56 }: { member: ClientMember; on: boolean; onClick: () => void; role: "radio" | "checkbox"; disabled?: boolean; sub?: string; size?: number }) {
+  return (
+    <button
+      type="button"
+      role={role}
+      aria-checked={on}
+      aria-label={m.isMe ? "You" : m.name}
+      disabled={disabled}
+      onClick={onClick}
+      className="group flex shrink-0 flex-col items-center gap-1.5 disabled:cursor-not-allowed"
+      style={{ width: size + 20 }}
+    >
+      <span className={`relative rounded-full p-[3px] transition-[box-shadow,transform,opacity] duration-200 group-active:scale-95 ${on ? "shadow-[0_0_0_3px_var(--color-brand)]" : disabled ? "opacity-40" : "shadow-[0_0_0_1.5px_var(--color-line-2)] group-hover:shadow-[0_0_0_2px_var(--color-brand)]"}`}>
+        <Avatar name={m.name} color={m.color} picture={m.picture} size={size} />
+        {on ? (
+          <span className="pop absolute -bottom-0.5 -right-0.5 grid size-6 place-items-center rounded-full bg-brand text-on-brand ring-[3px] ring-paper">
+            <Check className="size-3.5" strokeWidth={3} aria-hidden />
+          </span>
+        ) : null}
+      </span>
+      <span className={`max-w-full truncate text-[0.82rem] font-semibold ${on ? "text-ink" : "text-muted"}`}>{m.isMe ? "You" : m.name.split(" ")[0]}</span>
+      {sub !== undefined ? <span className={`num -mt-1 text-[0.75rem] ${on ? "font-semibold text-brand" : "text-muted"}`}>{sub}</span> : null}
+    </button>
   );
 }

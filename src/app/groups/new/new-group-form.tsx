@@ -1,29 +1,40 @@
 "use client";
-import { useActionState, useRef, useState } from "react";
-import { X } from "lucide-react";
+import { useActionState, useState } from "react";
+import { PeoplePicker, type PickContact } from "@/components/people-picker";
+import { Check, Split, Trophy } from "lucide-react";
 import { createGroup } from "@/app/actions/groups";
 import { Submit } from "@/components/submit";
 import { ErrorText } from "@/components/ui";
 
 const IDEAS = ["Goa trip", "Flat 402", "Office lunch", "Weekend in Munnar"];
+const KINDS = [
+  { value: "split", title: "Split bills", blurb: "Share costs and see who owes whom.", Icon: Split },
+  { value: "track", title: "Spend tracker", blurb: "Just log who paid what and rank the spenders. No paying back.", Icon: Trophy },
+] as const;
 
-export function NewGroupForm({ me }: { me: string }) {
+export function NewGroupForm({ contacts }: { contacts: PickContact[] }) {
   const [state, action] = useActionState(createGroup, undefined);
   const [name, setName] = useState("");
-  const [people, setPeople] = useState<string[]>([]);
-  const [draft, setDraft] = useState("");
-  const draftRef = useRef<HTMLInputElement>(null);
-
-  function addPerson() {
-    const n = draft.trim();
-    if (!n) return;
-    if (!people.some((p) => p.toLowerCase() === n.toLowerCase())) setPeople([...people, n]);
-    setDraft("");
-    draftRef.current?.focus();
-  }
+  const [count, setCount] = useState(0);
+  const [kind, setKind] = useState<"split" | "track">("split");
 
   return (
-    <form action={action} className="mt-8 space-y-8">
+    <form action={action} className="mt-4 space-y-8">
+      <fieldset>
+        <legend className="label">What&apos;s it for?</legend>
+        <div className="grid grid-cols-2 gap-3">
+          {KINDS.map((k) => (
+            <label key={k.value} className={`card relative flex cursor-pointer flex-col gap-2 p-4 transition-shadow ${kind === k.value ? "shadow-[0_0_0_2.5px_var(--color-brand),var(--shadow-card)]" : ""}`}>
+              <input type="radio" name="kind" value={k.value} checked={kind === k.value} onChange={() => setKind(k.value)} className="sr-only" />
+              <span className={`grid size-11 place-items-center rounded-full ${kind === k.value ? "bg-brand text-on-brand" : "bg-brand-soft text-brand"}`}><k.Icon className="size-5" strokeWidth={2} /></span>
+              <span className="font-semibold leading-tight">{k.title}</span>
+              <span className="text-[0.8rem] leading-snug text-muted">{k.blurb}</span>
+              {kind === k.value ? <Check className="absolute right-3 top-3 size-5 text-brand" strokeWidth={2.5} aria-hidden /> : null}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
       <div>
         <label htmlFor="name" className="label">Name</label>
         <input id="name" name="name" className="field" value={name} onChange={(e) => setName(e.target.value)} maxLength={50} placeholder="Goa trip" autoFocus required />
@@ -34,45 +45,14 @@ export function NewGroupForm({ me }: { me: string }) {
         </div>
       </div>
 
-      <div>
-        <label htmlFor="person" className="label">Who&apos;s in? <span className="font-normal">(optional)</span></label>
-        <p className="mb-3 text-sm text-muted">
-          Add names now so you can split bills before they join. When they open your invite link they pick their name.
-        </p>
-        <ul className="mb-3 flex flex-wrap gap-2">
-          <li className="chip" data-on="true">{me} (you)</li>
-          {people.map((p) => (
-            <li key={p} className="chip pr-1.5">
-              <input type="hidden" name="person" value={p} />
-              {p}
-              <button type="button" aria-label={`Remove ${p}`} className="grid size-6 place-items-center rounded-full hover:bg-line" onClick={() => setPeople(people.filter((x) => x !== p))}>
-                <X className="size-3.5" />
-              </button>
-            </li>
-          ))}
-        </ul>
-        <div className="flex gap-2">
-          <input
-            id="person"
-            ref={draftRef}
-            className="field"
-            value={draft}
-            maxLength={40}
-            placeholder="Friend's name"
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
-                addPerson();
-              }
-            }}
-          />
-          <button type="button" className="btn btn-ghost shrink-0" onClick={addPerson} disabled={!draft.trim()}>Add</button>
-        </div>
-      </div>
+      <section aria-labelledby="who-h">
+        <h2 id="who-h" className="display text-[1.25rem]">Who&apos;s in? <span className="text-[0.95rem] font-normal text-muted">(optional)</span></h2>
+        <p className="mb-4 mt-1 text-sm text-muted">You can also share an invite link after creating the group.</p>
+        <PeoplePicker contacts={contacts} onChange={setCount} />
+      </section>
 
       <ErrorText>{state?.error}</ErrorText>
-      <Submit pendingText="Creating…">Create group</Submit>
+      <Submit pendingText="Creating…">{count ? `Create group with ${count + 1} people` : "Create group"}</Submit>
     </form>
   );
 }

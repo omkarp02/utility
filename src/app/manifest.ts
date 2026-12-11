@@ -6,8 +6,8 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: "Tab",
     start_url: "/groups",
     display: "standalone",
-    background_color: "#f4f0e8",
-    theme_color: "#f4f0e8",
+    background_color: "#f2f4fb",
+    theme_color: "#2c46d6",
     icons: [{ src: "/icon", sizes: "512x512", type: "image/png" }],
   };
 }
