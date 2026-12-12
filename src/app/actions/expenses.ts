@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { MongoServerError } from "mongodb";
-import { loadLedger } from "@/lib/ledger";
+import { loadLedger, withLedgerLock } from "@/lib/ledger";
 import { type Settlement } from "@/lib/settlement";
 import { collections, memberGroup, parseId, isTracker, CATEGORIES, type ExpenseDoc, type SettlementDoc, canEditExpense } from "@/lib/groups";
 import { requireUser } from "@/lib/session";
@@ -130,42 +130,50 @@ export async function saveExpense(groupId: string, raw: unknown): Promise<SaveRe
     note: input.note || undefined,
   };
 
-  let id: string;
-  if (existing) {
-    const res = await expenses.updateOne(
-      { _id: existing._id, groupId: group._id, version: input.version ?? -1, deletedAt: { $exists: false } },
-      {
-        $set: { ...fields, updatedBy: me.id, updatedAt: now, ...(receiptUrl ? { receiptUrl } : {}) },
-        ...(receiptUrl ? {} : { $unset: { receiptUrl: "" } }),
-        $inc: { version: 1 },
-      },
-    );
-    if (res.matchedCount === 0) return { error: "Someone just edited this expense. Reload to see their changes.", conflict: true };
-    await activity.insertOne({ groupId: group._id, kind: "expense_edited", actor: me.id, subject: existing._id.toHexString(), text: input.description, createdAt: now });
-    id = existing._id.toHexString();
-  } else {
-    const doc: ExpenseDoc = {
-      _id: new ObjectId(),
-      groupId: group._id,
-      clientId: input.clientId,
-      ...fields,
-      receiptUrl,
-      createdBy: me.id,
-      createdAt: now,
-      version: 1,
-    };
-    try {
-      await expenses.insertOne(doc);
-      id = doc._id.toHexString();
-    } catch (e) {
-      // Double-submit: same clientId already saved. Treat as success.
-      if (e instanceof MongoServerError && e.code === 11000) {
-        const dup = await expenses.findOne({ clientId: input.clientId, groupId: group._id });
-        if (dup) return { id: dup._id.toHexString() };
+  // Save under the group's ledger lock, re-checking against the group as it is right now, so a
+  // bill can't land on someone who is leaving at the same moment.
+  let result: SaveResult;
+  try {
+    result = await withLedgerLock(group._id, async (session, fresh): Promise<SaveResult> => {
+      const gone = touchesFormerMember(fresh, existing, { paidBy: input.paidBy, amount, splits });
+      if (gone) return { error: leftMsg(gone) };
+      if (existing) {
+        const res = await expenses.updateOne(
+          { _id: existing._id, groupId: group._id, version: input.version ?? -1, deletedAt: { $exists: false } },
+          {
+            $set: { ...fields, updatedBy: me.id, updatedAt: now, ...(receiptUrl ? { receiptUrl } : {}) },
+            ...(receiptUrl ? {} : { $unset: { receiptUrl: "" } }),
+            $inc: { version: 1 },
+          },
+          { session },
+        );
+        if (res.matchedCount === 0) return { error: "Someone just edited this expense. Reload to see their changes.", conflict: true };
+        await activity.insertOne({ groupId: group._id, kind: "expense_edited", actor: me.id, subject: existing._id.toHexString(), text: input.description, createdAt: now }, { session });
+        return { id: existing._id.toHexString() };
       }
-      throw e;
+      const doc: ExpenseDoc = {
+        _id: new ObjectId(),
+        groupId: group._id,
+        clientId: input.clientId,
+        ...fields,
+        receiptUrl,
+        createdBy: me.id,
+        createdAt: now,
+        version: 1,
+      };
+      await expenses.insertOne(doc, { session });
+      return { id: doc._id.toHexString() };
+    });
+  } catch (e) {
+    // Double-submit: same clientId already saved. Treat as success.
+    if (e instanceof MongoServerError && e.code === 11000) {
+      const dup = await expenses.findOne({ clientId: input.clientId, groupId: group._id });
+      if (dup) return { id: dup._id.toHexString() };
     }
+    throw e;
   }
+  if (result.error) return result;
+  const id = result.id!;
 
   revalidatePath(`/g/${groupId}`, "layout");
   revalidatePath("/groups");
@@ -190,11 +198,18 @@ async function setDeleted(groupId: string, expenseId: string, del: boolean): Pro
   if (!!current.deletedAt === del) return { id: expenseId };
   const former = del ? touchesFormerMember(ctx.group, current, null) : touchesFormerMember(ctx.group, null, current);
   if (former) return { error: leftMsg(former) };
-  const res = await expenses.updateOne(
-    { _id, groupId: ctx.group._id },
-    del ? { $set: { deletedAt: new Date(), deletedBy: ctx.me.id }, $inc: { version: 1 } } : { $unset: { deletedAt: "", deletedBy: "" }, $inc: { version: 1 } },
-  );
-  if (!res.matchedCount) return { error: "Not found" };
+  const err = await withLedgerLock(ctx.group._id, async (session, fresh) => {
+    const gone = del ? touchesFormerMember(fresh, current, null) : touchesFormerMember(fresh, null, current);
+    if (gone) return leftMsg(gone);
+    const res = await expenses.updateOne(
+      { _id, groupId: ctx.group._id, ...(del ? { deletedAt: { $exists: false } } : { deletedAt: { $exists: true } }) },
+      del ? { $set: { deletedAt: new Date(), deletedBy: ctx.me.id }, $inc: { version: 1 } } : { $unset: { deletedAt: "", deletedBy: "" }, $inc: { version: 1 } },
+      { session },
+    );
+    return res.matchedCount ? undefined : "Not found";
+  });
+  if (err === "Not found") return { id: expenseId }; // someone else already did it
+  if (err) return { error: err };
   const exp = await expenses.findOne({ _id });
   await activity.insertOne({
     groupId: ctx.group._id,
@@ -237,11 +252,7 @@ export async function recordSettlement(groupId: string, raw: unknown): Promise<S
   const { settlements } = await collections();
   // A double-submit of the same form: report the payment that was already saved.
   const dup = await settlements.findOne({ clientId, groupId: ctx.group._id });
-  if (dup) return { id: dup._id.toHexString() };
-  // Only what's actually due, so a typo can't flip who owes whom.
-  const due = settlementBetween((await loadLedger(ctx.group)).settlement, from, to);
-  if (!due) return { error: "Nothing is due between you two right now." };
-  if (amount > due) return { error: `That's more than the ${formatINR(due)} due. Record ${formatINR(due)} or less.` };
+  if (dup) return dup.deletedAt ? { error: "That payment was removed. Refresh and try again." } : { id: dup._id.toHexString() };
 
   const now = new Date();
   const doc: SettlementDoc = {
@@ -256,15 +267,27 @@ export async function recordSettlement(groupId: string, raw: unknown): Promise<S
     createdBy: ctx.me.id,
     createdAt: now,
   };
+  // Check what's due and save in one locked transaction, so two payments recorded at the same
+  // moment (say, the payer and the receiver both tapping) can't both pass the check.
+  let err: string | undefined;
   try {
-    await settlements.insertOne(doc);
+    err = await withLedgerLock(ctx.group._id, async (session, group) => {
+      if (group.members.some((m) => m.removed && (m.id === from || m.id === to))) return "One of you has left the group.";
+      // Only what's actually due, so a typo can't flip who owes whom.
+      const due = settlementBetween((await loadLedger(group, session)).settlement, from, to);
+      if (!due) return "Nothing is due between you two right now.";
+      if (amount > due) return `That's more than the ${formatINR(due)} due. Record ${formatINR(due)} or less.`;
+      await settlements.insertOne(doc, { session });
+      return undefined;
+    });
   } catch (e) {
     if (!(e instanceof MongoServerError && e.code === 11000)) throw e;
     // Double-submit of the same form: report the payment that was actually saved.
-    const dup = await settlements.findOne({ clientId, groupId: ctx.group._id });
-    if (!dup) return { error: "Couldn't save that payment. Try again." };
-    return { id: dup._id.toHexString() };
+    const again = await settlements.findOne({ clientId, groupId: ctx.group._id });
+    if (!again) return { error: "Couldn't save that payment. Try again." };
+    return { id: again._id.toHexString() };
   }
+  if (err) return { error: err };
   revalidatePath(`/g/${groupId}`, "layout");
   revalidatePath("/groups");
   return { id: doc._id.toHexString() };
@@ -280,7 +303,7 @@ export async function deleteSettlement(groupId: string, settlementId: string): P
   if (!s0) return { error: "Not found" };
   const gone = ctx.group.members.find((m) => m.removed && (m.id === s0.from || m.id === s0.to));
   if (gone) return { error: leftMsg(gone.name) };
-  const res = await settlements.updateOne({ _id, groupId: ctx.group._id, deletedAt: { $exists: false } }, { $set: { deletedAt: new Date(), deletedBy: ctx.me.id } });
+  const res = await withLedgerLock(ctx.group._id, (session) => settlements.updateOne({ _id, groupId: ctx.group._id, deletedAt: { $exists: false } }, { $set: { deletedAt: new Date(), deletedBy: ctx.me.id } }, { session }));
   if (!res.matchedCount) return { error: "Not found" };
   await activity.insertOne({ groupId: ctx.group._id, kind: "settlement_deleted", actor: ctx.me.id, subject: settlementId, createdAt: new Date() });
   revalidatePath(`/g/${groupId}`, "layout");

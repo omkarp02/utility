@@ -70,8 +70,8 @@ export default async function ExpenseDetail({ params }: PageProps<"/g/[id]/e/[ei
           })}
         </ul>
         {!tracker && !e.deletedAt && e.splits.some((x) => x.memberId === me.id) && e.paidBy !== me.id ? (
-          <Link href={`/g/${id}/settle/${e.paidBy}`} className="mt-3 flex items-center justify-between gap-3 rounded-[18px] bg-brand-soft px-4 py-3 text-sm text-ink-2">
-            <span>Your share is part of your settlement with <strong className="font-semibold text-ink">{byId.get(e.paidBy)?.name}</strong></span>
+          <Link href={`/g/${id}/settle`} className="mt-3 flex items-center justify-between gap-3 rounded-[18px] bg-brand-soft px-4 py-3 text-sm text-ink-2">
+            <span>Your <strong className="num font-semibold text-ink">{formatINR(e.splits.find((x) => x.memberId === me.id)?.amount ?? 0)}</strong> share counts toward your group settlement</span>
             <ChevronRight className="size-4 shrink-0 text-brand" aria-hidden />
           </Link>
         ) : null}

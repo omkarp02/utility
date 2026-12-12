@@ -35,6 +35,8 @@ export type GroupDoc = {
   deletedAt?: Date;
   /** "track" groups only log who paid for what; nobody owes anybody. Missing means "split". */
   kind?: GroupKind;
+  /** Bumped by every change to the group's money, inside a transaction (see withLedgerLock). */
+  ledgerSeq?: number;
 };
 export type GroupKind = "split" | "track";
 export const isTracker = (g: Pick<GroupDoc, "kind">) => g.kind === "track";

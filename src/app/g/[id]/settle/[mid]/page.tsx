@@ -1,17 +1,18 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ArrowRight, Check, Repeat } from "lucide-react";
+import { ArrowRight, Check, Info } from "lucide-react";
 import { requireUser } from "@/lib/session";
 import { loadGroupFor, collections, isTracker, type Member } from "@/lib/groups";
 import { formatINR } from "@/lib/money";
 import { loadLedger } from "@/lib/ledger";
-import { between, pairKey } from "@/lib/settlement";
+import { between, summaryFor } from "@/lib/settlement";
 import { Page, TopBar, Avatar, dayLabel } from "@/components/ui";
 import { RecordForm } from "../settle-form";
+import { BalanceBreakdown } from "../breakdown";
 
 export const metadata = { title: "Settlement" };
 
-/** Everything between you and one person, and how it nets to one amount. */
+/** The payment between you and one person, why it's this person, and every bill behind your total. */
 export default async function SettleWith({ params }: PageProps<"/g/[id]/settle/[mid]">) {
   const { id, mid } = await params;
   const user = await requireUser(`/g/${id}/settle/${mid}`);
@@ -24,147 +25,147 @@ export default async function SettleWith({ params }: PageProps<"/g/[id]/settle/[
   const first = (m?: Member) => (m ? m.name.split(" ")[0] : "Someone");
   const oName = first(o);
 
-  const p = settlement.pairs.get(pairKey(me.id, o.id));
-  const iAmA = p ? p.a === me.id : true;
-  const iOweBills = p ? (iAmA ? p.aOwesB : p.bOwesA) : [];
-  const theyOweBills = p ? (iAmA ? p.bOwesA : p.aOwesB) : [];
-  const iPaid = p ? (iAmA ? p.aPaidB : p.bPaidA) : [];
-  const theyPaid = p ? (iAmA ? p.bPaidA : p.aPaidB) : [];
-  const sum = (l: { amount: number }[]) => l.reduce((a, x) => a + x.amount, 0);
-  const [gIOwe, gTheyOwe, gIPaid, gTheyPaid] = [sum(iOweBills), sum(theyOweBills), sum(iPaid), sum(theyPaid)];
-  const pairNet = gIOwe - gTheyOwe - gIPaid + gTheyPaid; // + means I owe them
-  const edge = between(settlement, me.id, o.id);
-  const loopCut = edge ? edge.pairNet - edge.amount : 0;
-  const final = edge ? (edge.from === me.id ? edge.amount : -edge.amount) : 0; // + means I pay them
-  const iPay = final > 0;
+  const t = between(settlement, me.id, o.id);
+  const iPay = !!t && t.from === me.id;
+  const my = summaryFor(settlement, me.id);
+  const theirBal = settlement.balances.get(o.id) ?? 0;
+  const myBal = settlement.balances.get(me.id) ?? 0;
+  const mineAll = iPay ? my.pay : my.get;
 
-  const exById = new Map(expenses.map((e) => [e._id.toHexString(), e]));
-  const stById = new Map(settlements.map((s) => [s._id.toHexString(), s]));
-  const loopText = (path: string[]) => {
-    // Start the loop at whoever pays on this edge, so it reads "you owe X, X owes Y, Y owes you".
-    const start = path.indexOf(edge!.from);
-    const r = [...path.slice(start), ...path.slice(0, start)];
-    return r.map((x, i) => `${x === me.id ? "you" : first(byId.get(x))} ${x === me.id ? "owe" : "owes"} ${r[(i + 1) % r.length] === me.id ? "you" : first(byId.get(r[(i + 1) % r.length]))}`).join(", ");
-  };
+  // Bills the two of you actually shared: context for why it's (or isn't) this person.
+  const shared = expenses.filter((e) => (e.paidBy === o.id && e.splits.some((s) => s.memberId === me.id)) || (e.paidBy === me.id && e.splits.some((s) => s.memberId === o.id)));
+
+  // Direct dues between the two of you, from shared bills and payments (+ = you owe them).
+  let billsDirect = 0;
+  for (const e of shared) billsDirect += e.paidBy === o.id ? (e.splits.find((x) => x.memberId === me.id)?.amount ?? 0) : -(e.splits.find((x) => x.memberId === o.id)?.amount ?? 0);
+  let paidDirect = 0; // payments between you two, in the same sign as billsDirect (+ = reduces what you owe them)
+  for (const st of settlements) {
+    if (st.from === me.id && st.to === o.id) paidDirect += st.amount;
+    if (st.from === o.id && st.to === me.id) paidDirect -= st.amount;
+  }
+  const direct = billsDirect - paidDirect;
+  const billsThisWay = t ? (iPay ? billsDirect : -billsDirect) : 0;
+  const paidThisWay = t ? (iPay ? paidDirect : -paidDirect) : 0;
+  const directThisWay = t ? (iPay ? direct : -direct) : 0; // what the shared bills alone say, in this payment's direction
+  const combined = t ? t.amount - Math.max(0, directThisWay) : 0; // part that comes from other people's bills
+  // Who the "combined" part is really for: the other people on your side of the group's ledger.
+  const otherSide = t
+    ? group.members
+        .filter((m) => m.id !== me.id && m.id !== o.id)
+        .map((m) => {
+          let d = 0; // + means you owe m directly (or m owes you, when you're the one being paid)
+          for (const e of expenses) {
+            if (e.paidBy === m.id) d += e.splits.find((x) => x.memberId === me.id)?.amount ?? 0;
+            if (e.paidBy === me.id) d -= e.splits.find((x) => x.memberId === m.id)?.amount ?? 0;
+          }
+          for (const st of settlements) {
+            if (st.from === me.id && st.to === m.id) d -= st.amount;
+            if (st.from === m.id && st.to === me.id) d += st.amount;
+          }
+          return { m, d: iPay ? d : -d };
+        })
+        .filter((x) => x.d > 0)
+        .sort((a, b) => b.d - a.d)
+    : [];
 
   let upi: string | undefined;
   if (iPay && o.userId) upi = (await (await collections()).users.findOne({ _id: o.userId }, { projection: { upiId: 1 } }))?.upiId ?? undefined;
 
-  const row = (label: React.ReactNode, amount: string, tone = "") => (
-    <div className="flex items-baseline justify-between gap-4 px-5 py-3">
-      <span className="text-[0.92rem] text-ink-2">{label}</span>
-      <span className={`num shrink-0 font-semibold ${tone}`}>{amount}</span>
-    </div>
-  );
-  const billList = (title: string, list: { billId: string; amount: number }[], whose: string) =>
-    list.length ? (
-      <section className="mt-6" aria-label={title}>
-        <h3 className="flex items-baseline justify-between text-[0.95rem] font-semibold">
-          <span>{title}</span><span className="num">{formatINR(sum(list))}</span>
-        </h3>
-        <ul className="card mt-2 divide-y divide-line">
-          {list.map((l) => {
-            const e = exById.get(l.billId);
-            return (
-              <li key={l.billId}>
-                <Link href={`/g/${id}/e/${l.billId}`} className="flex items-center gap-3 px-4 py-3">
-                  <div className="min-w-0 flex-1">
-                    <span className="block truncate font-medium">{e?.description ?? "Bill"}</span>
-                    <span className="text-[0.8rem] text-muted">{e ? `${dayLabel(e.date)} · ${formatINR(e.amount)} bill · ${whose}` : ""}</span>
-                  </div>
-                  <span className="num shrink-0 font-semibold">{formatINR(l.amount)}</span>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
-    ) : null;
+  const meM = byId.get(me.id)!;
+  const [left, right] = !t || iPay ? [meM, o] : [o, meM];
 
   return (
     <Page>
       <TopBar back={`/g/${id}/settle`} title="Settlement" />
       <section className="mt-3 flex flex-col items-center text-center">
         <div className="flex items-center gap-3">
-          <Avatar name={iPay || final === 0 ? me.name : o.name} color={iPay || final === 0 ? me.color : o.color} picture={iPay || final === 0 ? byId.get(me.id)?.picture : o.picture} size={56} />
+          <Avatar name={left.name} color={left.color} picture={left.picture} size={56} />
           <ArrowRight className="size-5 text-muted" aria-hidden />
-          <Avatar name={iPay || final === 0 ? o.name : me.name} color={iPay || final === 0 ? o.color : me.color} picture={iPay || final === 0 ? o.picture : byId.get(me.id)?.picture} size={56} />
+          <Avatar name={right.name} color={right.color} picture={right.picture} size={56} />
         </div>
         <p className="mt-3 text-ink-2">
-          {final === 0 ? <>You and <strong className="font-semibold text-ink">{o.name}</strong> are settled</> : iPay ? <>You pay <strong className="font-semibold text-ink">{o.name}</strong></> : <><strong className="font-semibold text-ink">{o.name}</strong> pays you</>}
+          {!t ? <>Nothing to settle with <strong className="font-semibold text-ink">{o.name}</strong></> : iPay ? <>You pay <strong className="font-semibold text-ink">{o.name}</strong></> : <><strong className="font-semibold text-ink">{o.name}</strong> pays you</>}
         </p>
-        <p className={`display num mt-1 text-[2.6rem] leading-none ${final === 0 ? "text-owed" : iPay ? "text-owe" : "text-owed"}`}>{final === 0 ? <Check className="mx-auto size-10" aria-label="settled" /> : formatINR(Math.abs(final))}</p>
+        <p className={`display num mt-1 text-[2.6rem] leading-none ${!t ? "text-owed" : iPay ? "text-owe" : "text-owed"}`}>{t ? formatINR(t.amount) : <Check className="mx-auto size-10" aria-label="nothing to settle" />}</p>
       </section>
 
-      {!p ? (
-        <p className="mt-8 text-center text-ink-2">You and {oName} haven&apos;t shared any bills yet.</p>
-      ) : (
-        <>
-          <section className="card mt-6 divide-y divide-line overflow-hidden" aria-label="How it adds up">
-            {row(<>Amount you owe {oName} <span className="text-muted">({iOweBills.length} {iOweBills.length === 1 ? "bill" : "bills"})</span></>, formatINR(gIOwe))}
-            {row(<>Amount {oName} owes you <span className="text-muted">({theyOweBills.length} {theyOweBills.length === 1 ? "bill" : "bills"})</span></>, formatINR(gTheyOwe))}
-            {gIPaid ? row(<>You already paid {oName}</>, formatINR(gIPaid)) : null}
-            {gTheyPaid ? row(<>{oName} already paid you</>, formatINR(gTheyPaid)) : null}
-            {loopCut > 0 ? row(<span className="font-semibold text-ink">Net between you two</span>, `${pairNet > 0 ? `You → ${oName}` : `${oName} → you`} ${formatINR(Math.abs(pairNet))}`, "text-ink") : null}
-            {loopCut > 0
-              ? edge!.loops.map((l, i) => (
-                  <div key={i} className="flex gap-3 bg-paper px-5 py-3">
-                    <Repeat className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden />
-                    <div className="min-w-0 flex-1 text-[0.85rem] text-ink-2">
-                      <span className="font-semibold text-ink">Loop cancelled</span>: {loopText(l.path)}. Passing {formatINR(l.amount)} round the loop changes nobody&apos;s total, so it&apos;s dropped.
-                    </div>
-                    <span className="num shrink-0 font-semibold">−{formatINR(l.amount)}</span>
-                  </div>
-                ))
-              : null}
-            <div className="flex items-center justify-between gap-4 bg-brand-soft px-5 py-4">
-              <div>
-                <span className="block font-semibold text-ink">Net settlement</span>
-                <span className="text-[0.82rem] text-ink-2">{final === 0 ? "Nothing to pay" : iPay ? `You pay ${oName}` : `${oName} pays you`}</span>
-              </div>
-              <span className={`display num whitespace-nowrap text-[1.5rem] ${final === 0 ? "" : iPay ? "text-owe" : "text-owed"}`}>{formatINR(Math.abs(final))}</span>
-            </div>
-          </section>
-
-          {final !== 0 ? (
-            <RecordForm
-              key={`${final}`}
-              groupId={id}
-              groupName={group.name}
-              from={iPay ? { id: me.id, name: me.name } : { id: o.id, name: o.name }}
-              to={iPay ? { id: o.id, name: o.name } : { id: me.id, name: me.name }}
-              iPay={iPay}
-              upi={upi}
-              due={Math.abs(final)}
-            />
+      <section className="card mt-6 p-5" aria-labelledby="why-h">
+        <h2 id="why-h" className="flex items-center gap-2 font-semibold text-ink"><Info className="size-4 text-brand" aria-hidden /> {t ? `Why ${iPay ? `you pay ${oName}` : `${oName} pays you`}` : "Why there's nothing here"}</h2>
+        <ul className="mt-3 space-y-2 text-[0.92rem] leading-snug text-ink-2">
+          <li>
+            {myBal < 0 ? <>Overall you owe <strong className="num text-ink">{formatINR(-myBal)}</strong> in this group.</> : myBal > 0 ? <>Overall you get back <strong className="num text-ink">{formatINR(myBal)}</strong> in this group.</> : <>You&apos;re settled overall in this group.</>}{" "}
+            {myBal ? "Every bill behind that is listed below." : null}
+          </li>
+          <li>
+            {theirBal < 0 ? <>{oName} owes <strong className="num text-ink">{formatINR(-theirBal)}</strong> overall.</> : theirBal > 0 ? <>{oName} gets back <strong className="num text-ink">{formatINR(theirBal)}</strong> overall.</> : <>{oName} is settled overall.</>}
+          </li>
+          {t && mineAll.length > 1 ? (
+            <li>
+              To settle the whole group in {settlement.minimal ? "the fewest payments" : "as few payments as possible"}, your {formatINR(iPay ? my.owe : my.owed)} is split:{" "}
+              {mineAll.map((x, i) => {
+                const other = byId.get(iPay ? x.to : x.from);
+                return <span key={i}>{i ? ", " : ""}<strong className="font-semibold text-ink">{first(other)}</strong> <span className="num">{formatINR(x.amount)}</span></span>;
+              })}.
+            </li>
+          ) : t ? (
+            <li>{iPay ? `All of what you owe goes to ${oName}.` : `All of what you get back comes from ${oName}.`}</li>
           ) : null}
-
-          <h2 className="display mt-10 text-[1.25rem]">Where it comes from</h2>
-          {billList(`Bills ${oName} paid · your share`, iOweBills, "your share")}
-          {billList(`Bills you paid · ${oName}'s share`, theyOweBills, `${oName}'s share`)}
-          {iPaid.length + theyPaid.length ? (
-            <section className="mt-6" aria-label="Payments">
-              <h3 className="text-[0.95rem] font-semibold">Payments between you</h3>
-              <ul className="card mt-2 divide-y divide-line">
-                {[...iPaid.map((x) => ({ ...x, mine: true })), ...theyPaid.map((x) => ({ ...x, mine: false }))].map((x) => {
-                  const s = stById.get(x.paymentId);
-                  return (
-                    <li key={x.paymentId}>
-                      <Link href={`/g/${id}/s/${x.paymentId}`} className="flex items-center gap-3 px-4 py-3">
-                        <div className="min-w-0 flex-1">
-                          <span className="block font-medium">{x.mine ? `You paid ${oName}` : `${oName} paid you`}</span>
-                          <span className="text-[0.8rem] text-muted">{s ? `${dayLabel(s.date)} · ${s.method === "upi" ? "UPI" : s.method === "cash" ? "Cash" : "Other"}` : ""}</span>
-                        </div>
-                        <span className="num shrink-0 font-semibold">{formatINR(x.amount)}</span>
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
+          {t && !shared.length ? (
+            <li>You didn&apos;t share a bill with {oName}. Tab combines everyone&apos;s totals so the group needs fewer payments, so {iPay ? `${oName} collects part of what the group owes them from you` : `part of what ${oName} owes the group comes to you`}.</li>
           ) : null}
-        </>
-      )}
+          {t && shared.length && combined > 0 ? (
+            <li>
+              Your bills with {oName} come to <strong className="num text-ink">{formatINR(Math.max(0, billsThisWay))}</strong>
+              {paidThisWay !== 0 ? <>, {(paidThisWay > 0) === iPay ? `and you've already paid ${oName}` : `and ${oName} already paid you`} <strong className="num text-ink">{formatINR(Math.abs(paidThisWay))}</strong>, so <strong className="num text-ink">{formatINR(Math.max(0, directThisWay))}</strong> is left from those</> : null}. The other <strong className="num text-ink">{formatINR(combined)}</strong> is {iPay ? "what you owe" : "what's owed to you by"} other people
+              {otherSide.length ? <> ({otherSide.map((x, i) => <span key={x.m.id}>{i ? ", " : ""}{first(x.m)} <span className="num">{formatINR(x.d)}</span></span>)})</> : null}
+              , combined into this one payment so the group needs fewer payments{iPay ? `. You don't pay them separately.` : "."}
+            </li>
+          ) : null}
+          {!t && (myBal === 0 || theirBal === 0 || Math.sign(myBal) === Math.sign(theirBal)) ? (
+            <li>{myBal === 0 ? "You don't owe anything or get anything back." : `You and ${oName} are on the same side (both ${myBal < 0 ? "owe" : "get back"}), so no money moves between you.`}</li>
+          ) : !t ? (
+            <li>The group plan settles your total with other people instead.</li>
+          ) : null}
+        </ul>
+
+        {shared.length ? (
+          <div className="mt-4 border-t border-line pt-3">
+            <p className="text-[0.82rem] font-semibold text-muted">Bills you shared with {oName} ({shared.length})</p>
+            <ul className="mt-1.5 space-y-1.5">
+              {shared.map((e) => {
+                const iPaid = e.paidBy === me.id;
+                const share = e.splits.find((s) => s.memberId === (iPaid ? o.id : me.id))?.amount ?? 0;
+                return (
+                  <li key={e._id.toHexString()}>
+                    <Link href={`/g/${id}/e/${e._id.toHexString()}`} className="flex items-center justify-between gap-3 text-[0.88rem]">
+                      <span className="min-w-0">
+                        <span className="block truncate font-medium text-ink">{e.description}</span>
+                        <span className="block text-[0.78rem] text-muted">{dayLabel(e.date)} · {iPaid ? `you paid · ${oName}'s share` : `${oName} paid · your share`}</span>
+                      </span>
+                      <span className={`num shrink-0 font-semibold ${iPaid ? "text-owed" : "text-owe"}`}>{iPaid ? "+" : "−"}{formatINR(share)}</span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ) : null}
+      </section>
+
+      {t ? (
+        <RecordForm
+          key={`${t.from}-${t.to}-${t.amount}`}
+          groupId={id}
+          groupName={group.name}
+          from={iPay ? { id: me.id, name: me.name } : { id: o.id, name: o.name }}
+          to={iPay ? { id: o.id, name: o.name } : { id: me.id, name: me.name }}
+          iPay={iPay}
+          upi={upi}
+          due={t.amount}
+        />
+      ) : null}
+
+      <BalanceBreakdown groupId={id} meId={me.id} members={group.members} expenses={expenses} settlements={settlements} />
     </Page>
   );
 }

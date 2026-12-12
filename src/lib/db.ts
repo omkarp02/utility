@@ -31,3 +31,9 @@ export function getDb(): Promise<Db> {
   if (!g.__mongo) g.__mongo = init();
   return g.__mongo.ready;
 }
+
+/** The connected client, for transactions. */
+export async function getClient(): Promise<MongoClient> {
+  await getDb();
+  return g.__mongo!.client;
+}

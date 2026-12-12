@@ -1,166 +1,204 @@
 /**
- * Settlement: who pays whom, and why.
+ * Settlement: the fewest payments that settle a whole group.
  *
- * Follows the three rules Splitwise uses when it simplifies debts:
- *   1. Everyone's net balance stays exactly the same.
- *   2. Nobody ends up paying someone they don't owe directly (no money routed through strangers).
- *   3. Nobody owes more, to anyone, than before.
+ * 1. Balance: for each person, what they paid for bills, minus their shares, plus payments they
+ *    sent, minus payments they received. Positive = gets money back, negative = owes. The balances
+ *    of a group always add up to zero. All amounts are integer paise, so nothing is lost to rounding.
  *
- * Steps:
- *   1. Pairwise ledger: for each pair of people, add up what each owes the other from bills
- *      (their share of a bill the other paid) and the payments between them.
- *   2. Net each pair: "I owe Vinay ₹2,000, Vinay owes me ₹1,000" becomes "I pay Vinay ₹1,000".
- *   3. Cancel loops: if A owes B, B owes C and C owes A, the smallest amount on the loop is
- *      removed from every step of it, since passing it round changes nobody's balance. Repeats
- *      until no loop is left. Each pass removes at least one payment, and payments only shrink,
- *      so rules 2 and 3 always hold.
+ * 2. Fewest payments. Only people with a non-zero balance take part (k of them). Split them into
+ *    as many separate groups that each add up to zero as possible (m groups). Each group settles
+ *    with (its size − 1) payments, and no plan can do better, so the minimum is exactly k − m.
+ *    Finding m is NP-hard in general, so:
+ *      - first, any two people with exactly opposite balances settle with one payment (always part
+ *        of some best plan),
+ *      - then, for up to 22 remaining people, an exact search over every subset (2^k states)
+ *        finds the largest number of zero-sum groups,
+ *      - above 22 (rare: groups hold at most 30 people) it first settles any three people whose
+ *        balances cancel, then searches the rest exactly if it fits, else largest debtor pays
+ *        largest creditor. Always at most k − 1 payments, but then not proven minimal.
+ *    Within a group, the biggest debtor pays the biggest creditor until everyone is at zero.
  *
- * Fewest transfers overall is NP-hard; with rule 2 this gives one transfer per pair at most, and
- * none that go round in a circle. All amounts are integer paise, so nothing is lost to rounding.
+ * Guarantees, checked by tests: everyone's balance is settled exactly; people who owe only pay and
+ * people who are owed only receive; nobody pays more than they owe in total; and (up to 22
+ * people with non-zero balances) the number of payments is the smallest possible.
+ *
+ * Like Splitwise's "simplify debts", this can ask you to pay someone you never shared a bill with:
+ * money is combined across the group so fewer payments are needed. The total you pay is always
+ * exactly what you owe overall.
  */
 import type { ExpenseLike, SettlementLike, Transfer } from "./money";
 
 export type BillRef = ExpenseLike & { id: string };
 export type PaymentRef = SettlementLike & { id: string };
 
-/** Everything between two people. `a` sorts before `b`. */
-export type Pair = {
-  a: string;
-  b: string;
-  /** Bills `b` paid where `a` had a share (what a owes b), and the other way round. */
-  aOwesB: { billId: string; amount: number }[];
-  bOwesA: { billId: string; amount: number }[];
-  aPaidB: { paymentId: string; amount: number }[];
-  bPaidA: { paymentId: string; amount: number }[];
-  /** Positive: a owes b this much after netting. Negative: b owes a. */
-  net: number;
-};
-
-export type Loop = { path: string[]; amount: number };
-/** A transfer to make, with how it was reached. */
-export type Settle = Transfer & { pairNet: number; loops: Loop[] };
-
 export type Settlement = {
-  pairs: Map<string, Pair>;
-  /** What actually needs paying, biggest first. */
-  plan: Settle[];
-  /** Every pair that netted to a debt, including ones a loop cancelled to ₹0. For breakdowns. */
-  all: Settle[];
+  /** Payments that settle the group, biggest first. */
+  plan: Transfer[];
   balances: Map<string, number>;
+  /** True when the plan is proven to use the fewest payments possible. */
+  minimal: boolean;
+  /** People with a non-zero balance. */
+  open: number;
 };
 
-export const pairKey = (x: string, y: string) => (x < y ? `${x}|${y}` : `${y}|${x}`);
-const sum = (l: { amount: number }[]) => l.reduce((t, x) => t + x.amount, 0);
+/** Exact search up to this many open balances: 2^22 states, ~37 MB and well under a second. */
+export const EXACT_LIMIT = 22;
 
-export function buildPairs(bills: BillRef[], payments: PaymentRef[]): Map<string, Pair> {
-  const pairs = new Map<string, Pair>();
-  const get = (x: string, y: string) => {
-    const k = pairKey(x, y);
-    let p = pairs.get(k);
-    if (!p) {
-      const [a, b] = x < y ? [x, y] : [y, x];
-      p = { a, b, aOwesB: [], bOwesA: [], aPaidB: [], bPaidA: [], net: 0 };
-      pairs.set(k, p);
-    }
-    return p;
-  };
+export function balancesOf(bills: ExpenseLike[], payments: SettlementLike[]): Map<string, number> {
+  const b = new Map<string, number>();
+  const add = (id: string, v: number) => b.set(id, (b.get(id) ?? 0) + v);
   for (const e of bills) {
-    for (const s of e.splits) {
-      if (s.memberId === e.paidBy || s.amount <= 0) continue;
-      const p = get(s.memberId, e.paidBy);
-      (s.memberId === p.a ? p.aOwesB : p.bOwesA).push({ billId: e.id, amount: s.amount });
-    }
+    add(e.paidBy, e.amount);
+    for (const s of e.splits) add(s.memberId, -s.amount);
   }
   for (const s of payments) {
-    if (s.from === s.to || s.amount <= 0) continue;
-    const p = get(s.from, s.to);
-    (s.from === p.a ? p.aPaidB : p.bPaidA).push({ paymentId: s.id, amount: s.amount });
+    add(s.from, s.amount);
+    add(s.to, -s.amount);
   }
-  for (const p of pairs.values()) p.net = sum(p.aOwesB) - sum(p.bOwesA) - sum(p.aPaidB) + sum(p.bPaidA);
-  return pairs;
+  return b;
 }
 
-/** Removes every loop from a set of debts, keeping each person's net the same. Deterministic. */
-export function cancelLoops(debts: Transfer[]): { edges: Map<string, number>; loops: Map<string, Loop[]> } {
-  const edges = new Map<string, number>(); // "from>to" → amount
-  for (const d of debts) if (d.amount > 0) edges.set(`${d.from}>${d.to}`, (edges.get(`${d.from}>${d.to}`) ?? 0) + d.amount);
-  const loops = new Map<string, Loop[]>();
-  const out = () => {
-    const m = new Map<string, string[]>();
-    for (const k of [...edges.keys()].sort()) { const [f, t] = k.split(">"); m.set(f, [...(m.get(f) ?? []), t]); }
-    return m;
-  };
-  for (;;) {
-    const adj = out();
-    let cycle: string[] | null = null;
-    const state = new Map<string, 1 | 2>(); // 1 = on the current path, 2 = done
-    const stack: string[] = [];
-    const dfs = (n: string): boolean => {
-      state.set(n, 1);
-      stack.push(n);
-      for (const t of adj.get(n) ?? []) {
-        if (state.get(t) === 1) { cycle = stack.slice(stack.indexOf(t)); return true; }
-        if (!state.has(t) && dfs(t)) return true;
+/** Largest debtor pays largest creditor, within one set of people whose balances add up to zero. */
+function settleGreedy(people: { id: string; v: number; r: number }[]): Transfer[] {
+  const cred = people.filter((p) => p.v > 0).map((p) => ({ ...p }));
+  const debt = people.filter((p) => p.v < 0).map((p) => ({ ...p, v: -p.v }));
+  const order = (a: { v: number; r: number }, b: { v: number; r: number }) => b.v - a.v || a.r - b.r;
+  const out: Transfer[] = [];
+  while (cred.length && debt.length) {
+    cred.sort(order);
+    debt.sort(order);
+    const c = cred[0], d = debt[0];
+    const amount = Math.min(c.v, d.v);
+    out.push({ from: d.id, to: c.id, amount });
+    c.v -= amount;
+    d.v -= amount;
+    if (!c.v) cred.shift();
+    if (!d.v) debt.shift();
+  }
+  return out;
+}
+
+/**
+ * Splits people into the largest number of groups that each add up to zero (exact, 2^k · k).
+ * Returns the groups as lists of indexes into `vals`.
+ */
+export function zeroSumGroups(vals: number[]): number[][] {
+  const k = vals.length;
+  if (!k) return [];
+  const N = 1 << k;
+  const sum = new Float64Array(N);
+  const best = new Uint8Array(N);
+  for (let mask = 1; mask < N; mask++) {
+    const low = mask & -mask;
+    sum[mask] = sum[mask ^ low] + vals[31 - Math.clz32(low)];
+    let b = 0;
+    for (let m = mask; m; m &= m - 1) {
+      const x = best[mask ^ (m & -m)];
+      if (x > b) b = x;
+    }
+    best[mask] = b + (sum[mask] === 0 ? 1 : 0);
+  }
+  // Walk back from everyone, removing one person at a time along an optimal path.
+  const removed: number[] = [];
+  let mask = N - 1;
+  while (mask) {
+    const z = sum[mask] === 0 ? 1 : 0;
+    for (let i = 0; i < k; i++) {
+      const bit = 1 << i;
+      if (mask & bit && best[mask] === best[mask ^ bit] + z) {
+        removed.push(i);
+        mask ^= bit;
+        break;
       }
-      stack.pop();
-      state.set(n, 2);
-      return false;
-    };
-    for (const n of [...adj.keys()].sort()) if (!state.has(n) && dfs(n)) break;
-    if (!cycle) break;
-    const c: string[] = cycle;
-    const steps = c.map((f, i) => `${f}>${c[(i + 1) % c.length]}`);
-    const amount = Math.min(...steps.map((k) => edges.get(k)!));
-    for (const k of steps) {
-      const left = edges.get(k)! - amount;
-      if (left) edges.set(k, left); else edges.delete(k);
-      loops.set(k, [...(loops.get(k) ?? []), { path: [...c], amount }]);
     }
   }
-  return { edges, loops };
+  // Add them back in reverse; every time the running total hits zero, a group is complete.
+  const groups: number[][] = [];
+  let cur: number[] = [];
+  let acc = 0;
+  for (const i of removed.reverse()) {
+    cur.push(i);
+    acc += vals[i];
+    if (acc === 0) {
+      groups.push(cur);
+      cur = [];
+    }
+  }
+  if (cur.length) groups.push(cur); // only if balances didn't add up to zero (never in practice)
+  return groups;
 }
 
-export function computeSettlement(bills: BillRef[], payments: PaymentRef[]): Settlement {
-  const pairs = buildPairs(bills, payments);
-  const debts: Transfer[] = [];
-  for (const p of pairs.values()) {
-    if (p.net > 0) debts.push({ from: p.a, to: p.b, amount: p.net });
-    else if (p.net < 0) debts.push({ from: p.b, to: p.a, amount: -p.net });
+/** The fewest payments that bring every balance to zero. `order` breaks ties (e.g. member order). */
+export function minTransfers(balances: Map<string, number>, order: string[] = []): { plan: Transfer[]; minimal: boolean; open: number } {
+  const rank = (id: string) => { const i = order.indexOf(id); return i < 0 ? order.length : i; };
+  const people = [...balances]
+    .filter(([, v]) => v !== 0)
+    .map(([id, v]) => ({ id, v, r: rank(id) }))
+    .sort((a, b) => a.r - b.r || (a.id < b.id ? -1 : 1));
+  const open = people.length;
+  const plan: Transfer[] = [];
+
+  // Exactly opposite balances settle with one payment each.
+  const left: typeof people = [];
+  const used = new Set<number>();
+  for (let i = 0; i < people.length; i++) {
+    if (used.has(i)) continue;
+    const j = people.findIndex((q, idx) => idx > i && !used.has(idx) && q.v === -people[i].v);
+    if (j >= 0) {
+      used.add(i).add(j);
+      const [d, c] = people[i].v < 0 ? [people[i], people[j]] : [people[j], people[i]];
+      plan.push({ from: d.id, to: c.id, amount: c.v });
+    } else left.push(people[i]);
   }
-  const { edges, loops } = cancelLoops(debts);
-  const plan: Settle[] = [];
-  // Keep every pair that a loop touched too, so its breakdown can show the cancellation.
-  for (const d of debts) {
-    const k = `${d.from}>${d.to}`;
-    plan.push({ from: d.from, to: d.to, amount: edges.get(k) ?? 0, pairNet: d.amount, loops: loops.get(k) ?? [] });
+
+  let minimal = true;
+  let rest = left;
+  if (rest.length > EXACT_LIMIT) {
+    // Too many for the exact search: first settle any three people whose balances cancel out
+    // (one group of three = 2 payments), until the rest fits the exact search. Not proven minimal.
+    minimal = false;
+    for (;;) {
+      if (rest.length <= EXACT_LIMIT) break;
+      const at = new Map<number, number[]>();
+      rest.forEach((p, i) => at.set(p.v, [...(at.get(p.v) ?? []), i]));
+      let found: [number, number, number] | null = null;
+      for (let i = 0; i < rest.length && !found; i++)
+        for (let j = i + 1; j < rest.length && !found; j++) {
+          const l = (at.get(-(rest[i].v + rest[j].v)) ?? []).find((x) => x > j);
+          if (l !== undefined) found = [i, j, l];
+        }
+      if (!found) break;
+      plan.push(...settleGreedy(found.map((i) => rest[i])));
+      rest = rest.filter((_, i) => !found!.includes(i));
+    }
   }
-  const balances = new Map<string, number>();
-  for (const e of bills) {
-    balances.set(e.paidBy, (balances.get(e.paidBy) ?? 0) + e.amount);
-    for (const s of e.splits) balances.set(s.memberId, (balances.get(s.memberId) ?? 0) - s.amount);
+  if (rest.length <= EXACT_LIMIT) {
+    for (const g of zeroSumGroups(rest.map((p) => p.v))) plan.push(...settleGreedy(g.map((i) => rest[i])));
+  } else {
+    plan.push(...settleGreedy(rest));
   }
-  for (const s of payments) {
-    balances.set(s.from, (balances.get(s.from) ?? 0) + s.amount);
-    balances.set(s.to, (balances.get(s.to) ?? 0) - s.amount);
-  }
-  return {
-    pairs,
-    all: plan,
-    plan: plan.filter((t) => t.amount > 0).sort((x, y) => y.amount - x.amount || (x.from + x.to < y.from + y.to ? -1 : 1)),
-    balances,
-  };
+  const cmp = (x: string, y: string) => rank(x) - rank(y) || (x < y ? -1 : x > y ? 1 : 0);
+  plan.sort((a, b) => b.amount - a.amount || cmp(a.from, b.from) || cmp(a.to, b.to));
+  return { plan, minimal, open };
 }
 
-/** One person's view: what they pay and get, with every pair that still has something to settle. */
+export function computeSettlement(bills: BillRef[], payments: PaymentRef[], order: string[] = []): Settlement {
+  const balances = balancesOf(bills, payments);
+  const { plan, minimal, open } = minTransfers(balances, order);
+  return { plan, balances, minimal, open };
+}
+
+/** One person's view: what they pay and get. With this plan, a person only ever pays or only receives. */
 export function summaryFor(s: Settlement, me: string) {
   const pay = s.plan.filter((t) => t.from === me);
   const get = s.plan.filter((t) => t.to === me);
+  const sum = (l: Transfer[]) => l.reduce((a, t) => a + t.amount, 0);
   return { pay, get, owe: sum(pay), owed: sum(get) };
 }
 
-/** The netted debt between two people (either direction), or null when they never owed each other. */
-export function between(s: Settlement, x: string, y: string): Settle | null {
-  return s.all.find((t) => (t.from === x && t.to === y) || (t.from === y && t.to === x)) ?? null;
+/** The payment between two people in the plan (either direction), or null. */
+export function between(s: Settlement, x: string, y: string): Transfer | null {
+  return s.plan.find((t) => (t.from === x && t.to === y) || (t.from === y && t.to === x)) ?? null;
 }
 
 /** Someone can leave only when nothing is still to be paid to or by them. */

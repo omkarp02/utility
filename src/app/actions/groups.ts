@@ -6,7 +6,7 @@ import { z } from "zod";
 import { ObjectId } from "mongodb";
 import { collections, memberGroup, isTracker, type GroupDoc, type Member } from "@/lib/groups";
 import { requireUser } from "@/lib/session";
-import { loadLedger } from "@/lib/ledger";
+import { loadLedger, withLedgerLock } from "@/lib/ledger";
 import { isSettled } from "@/lib/settlement";
 import { pickColor, token } from "@/lib/ids";
 import { formatINR } from "@/lib/money";
@@ -148,18 +148,24 @@ export async function removeMember(groupId: string, memberId: string): Promise<F
   if (memberId !== ctx.me.id && !isCreator) return { error: "Only the person who created the group can remove people." };
   if (memberId === ctx.me.id && isCreator) return { error: "You created this group, so you can't leave it." };
   // In a spend tracker nobody owes anybody, so people can leave any time.
-  if (!isTracker(ctx.group)) {
-    const { settlement } = await loadLedger(ctx.group);
-    if (!isSettled(settlement, memberId)) {
-      const open = settlement.plan.filter((t) => t.from === memberId || t.to === memberId);
-      const owes = open.filter((t) => t.from === memberId).reduce((a, t) => a + t.amount, 0);
-      const owed = open.filter((t) => t.to === memberId).reduce((a, t) => a + t.amount, 0);
-      const what = [owes ? `owes ${formatINR(owes)}` : "", owed ? `is owed ${formatINR(owed)}` : ""].filter(Boolean).join(" and ");
-      return { error: `${target.name} ${what}. Settle up before removing.` };
-    }
-  }
   const { groups, activity } = await collections();
-  await groups.updateOne({ _id: ctx.group._id }, { $set: { "members.$[m].removed": true } }, { arrayFilters: [{ "m.id": memberId }] });
+  // Check and remove under the ledger lock, so a bill or payment saved at the same moment can't
+  // leave someone gone with money still open.
+  const err = await withLedgerLock(ctx.group._id, async (session, fresh) => {
+    if (!isTracker(fresh)) {
+      const { settlement } = await loadLedger(fresh, session);
+      if (!isSettled(settlement, memberId)) {
+        const open = settlement.plan.filter((t) => t.from === memberId || t.to === memberId);
+        const owes = open.filter((t) => t.from === memberId).reduce((a, t) => a + t.amount, 0);
+        const owed = open.filter((t) => t.to === memberId).reduce((a, t) => a + t.amount, 0);
+        const what = [owes ? `owes ${formatINR(owes)}` : "", owed ? `is owed ${formatINR(owed)}` : ""].filter(Boolean).join(" and ");
+        return `${target.name} ${what}. Settle up before removing.`;
+      }
+    }
+    await groups.updateOne({ _id: ctx.group._id }, { $set: { "members.$[m].removed": true } }, { arrayFilters: [{ "m.id": memberId }], session });
+    return undefined;
+  });
+  if (err) return { error: err };
   await activity.insertOne({ groupId: ctx.group._id, kind: "removed_member", actor: ctx.me.id, subject: memberId, createdAt: new Date() });
   revalidatePath("/groups");
   if (memberId === ctx.me.id) redirect("/groups");

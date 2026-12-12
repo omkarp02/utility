@@ -159,7 +159,7 @@ export default async function GroupHome({ params, searchParams }: PageProps<"/g/
       {rows.length > 0 ? (
         <section className="mt-6" aria-labelledby="settle-h">
           <h2 id="settle-h" className="display text-[1.35rem]">Settlement</h2>
-          <p className="mt-1 text-sm text-muted">What you owe each person and they owe you is netted into one amount. Tap to see how.</p>
+          <p className="mt-1 text-sm text-muted">Everyone&apos;s totals are combined so the group settles in {settlement.minimal ? "the fewest payments" : "as few payments as possible"}. Tap to see every bill behind it.</p>
           <ul className="mt-3 space-y-2.5">{rows.slice(0, 3).map(settleRow)}</ul>
           {rows.length > 3 ? (
             <details className="group mt-2.5 flex flex-col">
