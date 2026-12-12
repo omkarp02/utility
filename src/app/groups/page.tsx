@@ -4,6 +4,7 @@ import { Orbit } from "@/components/orbit";
 import { requireUser } from "@/lib/session";
 import { collections, withPictures, isTracker, type GroupDoc, type Member } from "@/lib/groups";
 import { loadLedger } from "@/lib/ledger";
+import { summaryFor } from "@/lib/settlement";
 import { Page, Avatar } from "@/components/ui";
 import { formatINR } from "@/lib/money";
 
@@ -20,16 +21,19 @@ export default async function Groups() {
   const rows = await Promise.all(
     list.map(async (g) => {
       const me = g.members.find((m) => m.userId?.equals(user._id))!;
-      const { balances, expenses } = await loadLedger(g);
+      const { settlement, expenses } = await loadLedger(g);
       const tracker = isTracker(g);
+      // What you pay and get after netting each person. A group's single net balance hid debts
+      // whenever you were owed more than you owed (you'd see "You owe ₹0").
+      const s = tracker ? { owe: 0, owed: 0 } : summaryFor(settlement, me.id);
       // Spend trackers have no balances: show what went out instead.
-      return { g, tracker, mine: tracker ? 0 : (balances.get(me.id) ?? 0), total: expenses.reduce((a, e) => a + e.amount, 0), count: expenses.length, people: g.members.filter((m) => !m.removed), archived: !!me.archived };
+      return { g, tracker, owe: s.owe, owed: s.owed, mine: s.owed - s.owe, total: expenses.reduce((a, e) => a + e.amount, 0), count: expenses.length, people: g.members.filter((m) => !m.removed), archived: !!me.archived };
     }),
   );
   const current = rows.filter((r) => !r.archived);
   const archived = rows.filter((r) => r.archived);
-  const owed = rows.filter((r) => r.mine > 0).reduce((a, r) => a + r.mine, 0);
-  const owe = rows.filter((r) => r.mine < 0).reduce((a, r) => a - r.mine, 0);
+  const owed = rows.reduce((a, r) => a + r.owed, 0);
+  const owe = rows.reduce((a, r) => a + r.owe, 0);
 
   return (
     <Page>
@@ -98,7 +102,8 @@ export default async function Groups() {
   );
 }
 
-function GroupRow({ g, mine, count, people, tracker, total }: { g: GroupDoc; mine: number; count: number; people: Member[]; tracker: boolean; total: number }) {
+function GroupRow({ g, owe, owed, count, people, tracker, total }: { g: GroupDoc; owe: number; owed: number; count: number; people: Member[]; tracker: boolean; total: number }) {
+  const mine = owed - owe;
   return (
     <li>
       <Link href={`/g/${g._id}`} className="card flex items-center gap-3 p-5 transition-transform active:scale-[0.99]">
@@ -109,13 +114,18 @@ function GroupRow({ g, mine, count, people, tracker, total }: { g: GroupDoc; min
           </div>
           {tracker ? (
             <div className="display num mt-1 text-[1.65rem] leading-none text-ink">{formatINR(total)}</div>
-          ) : mine === 0 ? (
+          ) : owe === 0 && owed === 0 ? (
             <div className="display mt-1 text-[1.5rem] leading-none text-ink">All square</div>
+          ) : owe && owed ? (
+            <div className="mt-1 flex items-baseline gap-3 leading-none">
+              <span className="display num text-[1.35rem] text-owe">{formatINR(owe)}</span>
+              <span className="display num text-[1.35rem] text-owed">{formatINR(owed)}</span>
+            </div>
           ) : (
             <div className={`display num mt-1 text-[1.65rem] leading-none ${mine > 0 ? "text-owed" : "text-owe"}`}>{formatINR(Math.abs(mine))}</div>
           )}
           <div className="mt-2.5 flex items-center gap-1 text-[0.8rem] text-muted">
-            {tracker ? "spent · " : mine === 0 ? "" : mine > 0 ? "you get back · " : "you owe · "}{people.length} people · {count} {count === 1 ? (tracker ? "spend" : "bill") : tracker ? "spends" : "bills"}
+            {tracker ? "spent · " : owe && owed ? "you owe · you get back · " : owed ? "you get back · " : owe ? "you owe · " : ""}{people.length} people · {count} {count === 1 ? (tracker ? "spend" : "bill") : tracker ? "spends" : "bills"}
             <ArrowUpRight className="size-3.5 shrink-0" aria-hidden />
           </div>
         </div>

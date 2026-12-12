@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { RotateCcw, Trash2 } from "lucide-react";
 import { deleteExpense, restoreExpense } from "@/app/actions/expenses";
 
-export function DeleteExpense({ groupId, expenseId, settledCount }: { groupId: string; expenseId: string; settledCount: number }) {
+export function DeleteExpense({ groupId, expenseId }: { groupId: string; expenseId: string }) {
   const [pending, start] = useTransition();
   const [ask, setAsk] = useState(false);
   const [err, setErr] = useState<string>();
@@ -19,9 +19,7 @@ export function DeleteExpense({ groupId, expenseId, settledCount }: { groupId: s
   return (
     <div className="mt-10 rounded-2xl bg-owe-bg p-4">
       <p className="text-sm text-owe">
-        {settledCount > 0
-          ? `${settledCount === 1 ? "Someone has" : `${settledCount} people have`} already settled this. Deleting it changes everyone's balance, so they may end up being owed money back.`
-          : "Everyone's balance will update. You can restore it from the group's activity."}
+        Everyone&apos;s settlement will update. Anyone who already paid for it may end up being owed money back. You can restore it from the group&apos;s activity.
       </p>
       {err ? <p className="mt-2 text-sm font-medium text-owe">{err}</p> : null}
       <div className="mt-3 flex gap-2">

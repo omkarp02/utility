@@ -6,7 +6,8 @@ import { z } from "zod";
 import { ObjectId } from "mongodb";
 import { collections, memberGroup, isTracker, type GroupDoc, type Member } from "@/lib/groups";
 import { requireUser } from "@/lib/session";
-import { balanceOf, loadLedger } from "@/lib/ledger";
+import { loadLedger } from "@/lib/ledger";
+import { isSettled } from "@/lib/settlement";
 import { pickColor, token } from "@/lib/ids";
 import { formatINR } from "@/lib/money";
 import type { FormState } from "./profile";
@@ -147,9 +148,15 @@ export async function removeMember(groupId: string, memberId: string): Promise<F
   if (memberId !== ctx.me.id && !isCreator) return { error: "Only the person who created the group can remove people." };
   if (memberId === ctx.me.id && isCreator) return { error: "You created this group, so you can't leave it." };
   // In a spend tracker nobody owes anybody, so people can leave any time.
-  const bal = isTracker(ctx.group) ? 0 : await balanceOf(ctx.group._id, memberId);
-  if (bal !== 0) {
-    return { error: `${target.name} ${bal > 0 ? "is owed" : "owes"} ${formatINR(Math.abs(bal))}. Settle up before removing.` };
+  if (!isTracker(ctx.group)) {
+    const { settlement } = await loadLedger(ctx.group);
+    if (!isSettled(settlement, memberId)) {
+      const open = settlement.plan.filter((t) => t.from === memberId || t.to === memberId);
+      const owes = open.filter((t) => t.from === memberId).reduce((a, t) => a + t.amount, 0);
+      const owed = open.filter((t) => t.to === memberId).reduce((a, t) => a + t.amount, 0);
+      const what = [owes ? `owes ${formatINR(owes)}` : "", owed ? `is owed ${formatINR(owed)}` : ""].filter(Boolean).join(" and ");
+      return { error: `${target.name} ${what}. Settle up before removing.` };
+    }
   }
   const { groups, activity } = await collections();
   await groups.updateOne({ _id: ctx.group._id }, { $set: { "members.$[m].removed": true } }, { arrayFilters: [{ "m.id": memberId }] });
@@ -263,8 +270,8 @@ export async function deleteGroup(groupId: string, confirmName: string): Promise
   if (!ctx) return { error: "Group not found" };
   if (!ctx.group.createdBy.equals(user._id)) return { error: "Only the person who created the group can delete it." };
   if (confirmName.trim().toLowerCase() !== ctx.group.name.trim().toLowerCase()) return { error: "Type the group's name exactly to confirm." };
-  const { balances } = await loadLedger(ctx.group);
-  const open = isTracker(ctx.group) ? [] : ctx.group.members.filter((m) => (balances.get(m.id) ?? 0) !== 0);
+  const { settlement } = await loadLedger(ctx.group);
+  const open = isTracker(ctx.group) ? [] : ctx.group.members.filter((m) => !isSettled(settlement, m.id));
   if (open.length) {
     return { error: `${open.map((m) => m.name).join(", ")} ${open.length === 1 ? "isn't" : "aren't"} settled up yet. Settle everything before deleting, or archive the group instead.` };
   }

@@ -3,11 +3,18 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { MongoServerError } from "mongodb";
+import { loadLedger } from "@/lib/ledger";
+import { type Settlement } from "@/lib/settlement";
 import { collections, memberGroup, parseId, isTracker, CATEGORIES, type ExpenseDoc, type SettlementDoc, canEditExpense } from "@/lib/groups";
 import { requireUser } from "@/lib/session";
-import { computeSplits, effectOn, parseAmount, SplitError } from "@/lib/money";
+import { computeSplits, effectOn, formatINR, parseAmount, SplitError } from "@/lib/money";
 import type { GroupDoc } from "@/lib/groups";
 import { ObjectId } from "mongodb";
+
+/** What `from` must pay `to` right now (0 if nothing, or if it runs the other way). */
+function settlementBetween(s: Settlement, from: string, to: string) {
+  return s.plan.find((t) => t.from === from && t.to === to)?.amount ?? 0;
+}
 
 export type SaveResult = { error?: string; id?: string; conflict?: boolean };
 
@@ -208,7 +215,6 @@ const SettleInput = z.object({
   to: z.string(),
   amount: z.string(),
   method: z.enum(["upi", "cash", "other"]),
-  expenseId: z.string().regex(/^[a-f0-9]{24}$/).optional(),
 });
 
 export async function recordSettlement(groupId: string, raw: unknown): Promise<SaveResult> {
@@ -218,14 +224,24 @@ export async function recordSettlement(groupId: string, raw: unknown): Promise<S
   if (isTracker(ctx.group)) return { error: "Nobody owes anybody in a spend tracker." };
   const p = SettleInput.safeParse(raw);
   if (!p.success) return { error: "Something's missing" };
-  const { from, to, method, clientId, expenseId } = p.data;
+  const { from, to, method, clientId } = p.data;
   const ids = new Set(ctx.group.members.map((m) => m.id));
   if (!ids.has(from) || !ids.has(to) || from === to) return { error: "Pick two different people" };
+  // You record money you paid or money you received, never a payment between two others.
+  if (from !== ctx.me.id && to !== ctx.me.id) return { error: "You can only record payments you made or received." };
   const gone = ctx.group.members.find((m) => m.removed && (m.id === from || m.id === to));
   if (gone) return { error: leftMsg(gone.name) };
   const amount = parseAmount(p.data.amount);
   if (!amount || amount <= 0) return { error: "Enter a valid amount" };
-  if (amount > 10_00_00_000_00) return { error: "That amount is too large" };
+
+  const { settlements } = await collections();
+  // A double-submit of the same form: report the payment that was already saved.
+  const dup = await settlements.findOne({ clientId, groupId: ctx.group._id });
+  if (dup) return { id: dup._id.toHexString() };
+  // Only what's actually due, so a typo can't flip who owes whom.
+  const due = settlementBetween((await loadLedger(ctx.group)).settlement, from, to);
+  if (!due) return { error: "Nothing is due between you two right now." };
+  if (amount > due) return { error: `That's more than the ${formatINR(due)} due. Record ${formatINR(due)} or less.` };
 
   const now = new Date();
   const doc: SettlementDoc = {
@@ -240,9 +256,6 @@ export async function recordSettlement(groupId: string, raw: unknown): Promise<S
     createdBy: ctx.me.id,
     createdAt: now,
   };
-  const { settlements, expenses } = await collections();
-  // Tie the payment to its bill only if that bill really is "to" paying for "from".
-  if (expenseId && (await expenses.findOne({ _id: new ObjectId(expenseId), groupId: ctx.group._id, deletedAt: { $exists: false }, paidBy: to, "splits.memberId": from }))) doc.expenseId = expenseId;
   try {
     await settlements.insertOne(doc);
   } catch (e) {

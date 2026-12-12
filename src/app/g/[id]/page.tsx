@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { Plus, UserPlus, Paperclip, MessageCircle, ArrowUpRight, Check } from "lucide-react";
+import { Plus, UserPlus, Paperclip, ArrowUpRight, ChevronRight } from "lucide-react";
 import { requireUser } from "@/lib/session";
 import { loadGroupFor, collections, isTracker, type Member } from "@/lib/groups";
 import { TrackerHome } from "./tracker-home";
 import { loadLedger } from "@/lib/ledger";
+import { summaryFor } from "@/lib/settlement";
 import { formatINR } from "@/lib/money";
 import { Page, TopBar, Avatar, dayLabel } from "@/components/ui";
 import { CategoryArt } from "@/components/category-icon";
@@ -24,35 +25,24 @@ export default async function GroupHome({ params, searchParams }: PageProps<"/g/
   const sp = await searchParams;
   const user = await requireUser(`/g/${id}`);
   const { group, me } = await loadGroupFor(user, id);
-  const { expenses, settlements, balances, transfers, dues } = await loadLedger(group);
-  // Per bill: what you still owe on it, and what others still owe you on bills you paid.
-  const iOweOn = new Map<string, number>();
-  const owedToMeOn = new Map<string, number>();
-  for (const d of dues) if (d.expenseId) {
-    if (d.from === me.id) iOweOn.set(d.expenseId, (iOweOn.get(d.expenseId) ?? 0) + d.amount);
-    if (d.to === me.id) owedToMeOn.set(d.expenseId, (owedToMeOn.get(d.expenseId) ?? 0) + d.amount);
-  }
+  const { expenses, settlements, settlement } = await loadLedger(group);
   if (isTracker(group)) {
     const h0 = await headers();
     const url0 = `${h0.get("x-forwarded-proto") ?? "http"}://${h0.get("host")}/join/${group.inviteToken}`;
     return <TrackerHome group={group} me={me} expenses={expenses} sp={sp} inviteUrl={url0} showInvite={group.members.filter((m) => !m.removed && m.userId).length < 2 || !!sp.welcome} />;
   }
-  const { activity, users } = await collections();
+  const { activity } = await collections();
   const events = await activity.find({ groupId: group._id, kind: { $in: ["joined", "claimed", "added_member", "removed_member", "expense_deleted", "expense_edited", "expense_restored", "settlement_deleted"] } }).sort({ createdAt: -1 }).limit(60).toArray();
 
   const byId = new Map<string, Member>(group.members.map((m) => [m.id, m]));
   const who = (mid: string, cap = true) => (mid === me.id ? (cap ? "You" : "you") : (byId.get(mid)?.name ?? "Someone"));
-  const mine = balances.get(me.id) ?? 0;
+  // One calculation everywhere: what you pay and get after netting each person (lib/settlement.ts).
+  const my = summaryFor(settlement, me.id);
   const active = group.members.filter((m) => !m.removed);
   const joinedCount = active.filter((m) => m.userId).length;
   const h = await headers();
   const inviteUrl = `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}/join/${group.inviteToken}`;
 
-  // Upi ids of joined members, for "remind" messages.
-  const memberUsers = await users.find({ _id: { $in: active.flatMap((m) => (m.userId ? [m.userId] : [])) } }, { projection: { upiId: 1 } }).toArray();
-  const myUpi = memberUsers.find((u) => u._id.equals(user._id))?.upiId;
-
-  const myTransfers = transfers.filter((t) => t.from === me.id || t.to === me.id);
 
   type Item =
     | { kind: "expense"; date: string; at: number; e: (typeof expenses)[number] }
@@ -89,53 +79,25 @@ export default async function GroupHome({ params, searchParams }: PageProps<"/g/
   }
 
   const faces = active.slice(0, 6);
-  const settleHref = (t: { from: string; to: string; amount: number }) => `/g/${id}/settle?from=${t.from}&to=${t.to}`;
-
-  // Only your own dues, each straight to the person who paid. Nothing is combined across people.
-  const ordered = [...myTransfers.filter((t) => t.from === me.id), ...myTransfers.filter((t) => t.to === me.id)];
-  const transferRow = (t: (typeof transfers)[number]) => {
-              const iPay = t.from === me.id;
-              const iGet = t.to === me.id;
-              const from = byId.get(t.from)!;
-              const to = byId.get(t.to)!;
-              const other = iPay ? to : iGet ? from : null;
-              const remind = `Hey ${from.name.split(" ")[0]}, for "${group.name}" on Tab you owe me ${formatINR(t.amount)}.${myUpi ? ` My UPI: ${myUpi}` : ""}`;
-              return (
-                <li key={t.from + t.to} className="card flex items-center gap-3 px-3 py-2.5 pr-3">
-                  {other ? (
-                    <Avatar name={other.name} color={other.color} picture={other.picture} size={40} />
-                  ) : (
-                    <span className="flex shrink-0 -space-x-1.5">
-                      <span className="relative z-10 rounded-full ring-[3px] ring-card"><Avatar name={from.name} color={from.color} picture={from.picture} size={34} /></span>
-                      <span className="rounded-full ring-[3px] ring-card"><Avatar name={to.name} color={to.color} picture={to.picture} size={34} /></span>
-                    </span>
-                  )}
-                  <div className="min-w-0 flex-1">
-                    <div className="text-[0.9rem] leading-snug text-ink-2 text-balance">
-                      {iPay ? (
-                        <>You <span className="whitespace-nowrap">pay <span className="font-semibold text-ink">{to.name}</span></span></>
-                      ) : iGet ? (
-                        <><span className="font-semibold text-ink">{from.name}</span> <span className="whitespace-nowrap">pays you</span></>
-                      ) : (
-                        <>{from.name} <span className="whitespace-nowrap">pays {to.name}</span></>
-                      )}
-                    </div>
-                    <div className={`num text-[1.15rem] font-bold ${iPay ? "text-owe" : iGet ? "text-owed" : "text-ink"}`}>{formatINR(t.amount)}</div>
-                  </div>
-                  {iPay ? (
-                    <Link href={settleHref(t)} className="btn btn-ink btn-sm shrink-0">Pay</Link>
-                  ) : iGet ? (
-                    <div className="flex shrink-0 items-center gap-1.5">
-                      <a className="inline-flex h-9 items-center gap-1 rounded-full bg-brand-soft px-3 text-[0.85rem] font-semibold text-brand" aria-label={`Remind ${from.name} on WhatsApp`} href={`https://wa.me/?text=${encodeURIComponent(remind)}`} target="_blank" rel="noreferrer">
-                        <MessageCircle className="size-4" aria-hidden /> Remind
-                      </a>
-                      <Link href={settleHref(t)} className="btn btn-ghost btn-sm h-9 px-3 text-[0.85rem]">Got it</Link>
-                    </div>
-                  ) : (
-                    <Link href={settleHref(t)} className="shrink-0 text-sm font-semibold text-brand">Record</Link>
-                  )}
-                </li>
-              );
+  // One row per person: the net amount to settle with them. Tap for the full breakdown.
+  const rows = [...my.pay, ...my.get];
+  const settleRow = (t: (typeof rows)[number]) => {
+    const iPay = t.from === me.id;
+    const other = byId.get(iPay ? t.to : t.from)!;
+    return (
+      <li key={t.from + t.to}>
+        <Link href={`/g/${id}/settle/${other.id}`} className="card flex items-center gap-3 px-4 py-3 transition-transform active:scale-[0.99]">
+          <Avatar name={other.name} color={other.color} picture={other.picture} size={40} />
+          <div className="min-w-0 flex-1">
+            <div className="text-[0.9rem] leading-snug text-ink-2">
+              {iPay ? <>You pay <span className="font-semibold text-ink">{other.name}</span></> : <><span className="font-semibold text-ink">{other.name}</span> pays you</>}
+            </div>
+            <div className={`num text-[1.15rem] font-bold ${iPay ? "text-owe" : "text-owed"}`}>{formatINR(t.amount)}</div>
+          </div>
+          <ChevronRight className="size-5 shrink-0 text-muted" aria-label="See breakdown" />
+        </Link>
+      </li>
+    );
   };
 
   return (
@@ -152,16 +114,26 @@ export default async function GroupHome({ params, searchParams }: PageProps<"/g/
       <section className="card mt-3 p-5" aria-label="Your balance">
         <div className="flex items-center gap-3">
           <div className="min-w-0 flex-1">
-            {mine === 0 ? (
+            {my.owe === 0 && my.owed === 0 ? (
               <>
-                <p className="text-[0.9rem] font-medium text-ink-2">{!expenses.length ? "No bills yet" : transfers.length ? "You owe nothing, nobody owes you" : "Nobody owes anybody"}</p>
-                <p className="display mt-1 text-[2.1rem] leading-none">{!expenses.length ? "Fresh start" : transfers.length ? "You’re square" : "All square"}</p>
+                <p className="text-[0.9rem] font-medium text-ink-2">{!expenses.length ? "No bills yet" : settlement.plan.length ? "You owe nothing, nobody owes you" : "Nobody owes anybody"}</p>
+                <p className="display mt-1 text-[2.1rem] leading-none">{!expenses.length ? "Fresh start" : settlement.plan.length ? "You’re square" : "All square"}</p>
               </>
             ) : (
-              <>
-                <p className={`inline-flex rounded-full px-2.5 py-0.5 text-[0.8rem] font-semibold ${mine > 0 ? "bg-owed-bg text-owed" : "bg-owe-bg text-owe"}`}>{mine > 0 ? "You get back" : "You owe"}</p>
-                <p className="display num mt-2 text-[2.5rem] leading-none">{formatINR(Math.abs(mine))}</p>
-              </>
+              <div className="flex flex-wrap gap-x-6 gap-y-3">
+                {my.owe ? (
+                  <div>
+                    <p className="inline-flex rounded-full bg-owe-bg px-2.5 py-0.5 text-[0.8rem] font-semibold text-owe">You owe</p>
+                    <p className={`display num mt-2 leading-none ${my.owed ? "text-[1.75rem]" : "text-[2.5rem]"}`}>{formatINR(my.owe)}</p>
+                  </div>
+                ) : null}
+                {my.owed ? (
+                  <div>
+                    <p className="inline-flex rounded-full bg-owed-bg px-2.5 py-0.5 text-[0.8rem] font-semibold text-owed">You get back</p>
+                    <p className={`display num mt-2 leading-none ${my.owe ? "text-[1.75rem]" : "text-[2.5rem]"}`}>{formatINR(my.owed)}</p>
+                  </div>
+                ) : null}
+              </div>
             )}
             <p className="mt-2 text-[0.82rem] text-muted">{expenses.length} {expenses.length === 1 ? "bill" : "bills"} · {active.length} people</p>
           </div>
@@ -184,20 +156,20 @@ export default async function GroupHome({ params, searchParams }: PageProps<"/g/
 
       {joinedCount < 2 || sp.welcome ? <InviteCard url={inviteUrl} groupName={group.name} /> : null}
 
-      {ordered.length > 0 ? (
+      {rows.length > 0 ? (
         <section className="mt-6" aria-labelledby="settle-h">
-          <h2 id="settle-h" className="display text-[1.35rem]">Your payments</h2>
-          <ul className="mt-3 space-y-2.5">{ordered.slice(0, 2).map(transferRow)}</ul>
-          {ordered.length > 2 ? (
+          <h2 id="settle-h" className="display text-[1.35rem]">Settlement</h2>
+          <p className="mt-1 text-sm text-muted">What you owe each person and they owe you is netted into one amount. Tap to see how.</p>
+          <ul className="mt-3 space-y-2.5">{rows.slice(0, 3).map(settleRow)}</ul>
+          {rows.length > 3 ? (
             <details className="group mt-2.5 flex flex-col">
               <summary className="order-last flex cursor-pointer list-none items-center justify-center gap-1 rounded-full py-1.5 text-sm font-semibold text-brand">
-                <span className="group-open:hidden">See all {ordered.length}</span>
+                <span className="group-open:hidden">See all {rows.length}</span>
                 <span className="hidden group-open:inline">Show less</span>
               </summary>
-              <ul className="mb-1 space-y-2.5">{ordered.slice(2).map(transferRow)}</ul>
+              <ul className="mb-1 space-y-2.5">{rows.slice(3).map(settleRow)}</ul>
             </details>
           ) : null}
-          <p className="mt-3 text-sm text-muted">You pay each person back for the bills they paid. Open a bill to pay just that one.</p>
         </section>
       ) : null}
 
@@ -237,8 +209,6 @@ export default async function GroupHome({ params, searchParams }: PageProps<"/g/
                   const e = it.e;
                   const myShare = e.splits.find((s) => s.memberId === me.id)?.amount ?? 0;
                   const effect = (e.paidBy === me.id ? e.amount : 0) - myShare;
-                  const eid = e._id.toHexString();
-                  const left = e.paidBy === me.id ? (owedToMeOn.get(eid) ?? 0) : (iOweOn.get(eid) ?? 0);
                   return (
                     <li key={e._id.toHexString()}>
                       <Link href={`/g/${id}/e/${e._id}`} className="card flex items-center gap-4 p-5 transition-transform active:scale-[0.99]">
@@ -252,10 +222,8 @@ export default async function GroupHome({ params, searchParams }: PageProps<"/g/
                             <span className="truncate">{who(e.paidBy)} paid · {dayLabel(e.date)}</span>
                             <ArrowUpRight className="size-3.5 shrink-0" aria-hidden />
                           </div>
-                          {effect !== 0 && left > 0 ? (
-                            <div className={`num mt-1.5 text-[0.82rem] font-semibold ${effect > 0 ? "text-owed" : "text-owe"}`}>{effect > 0 ? `you get back ${formatINR(left)}` : `you owe ${formatINR(left)}`}</div>
-                          ) : effect !== 0 ? (
-                            <div className="mt-1.5 flex items-center gap-1 text-[0.82rem] font-semibold text-owed"><Check className="size-3.5" aria-hidden /> {effect > 0 ? "everyone paid you back" : "paid back"}</div>
+                          {effect !== 0 ? (
+                            <div className={`num mt-1.5 text-[0.82rem] font-semibold ${effect > 0 ? "text-owed" : "text-ink-2"}`}>{effect > 0 ? `you lent ${formatINR(effect)}` : `your share ${formatINR(-effect)}`}</div>
                           ) : (
                             <div className="mt-1.5 text-[0.82rem] text-muted">{myShare ? "you paid your share" : "you're not in this one"}</div>
                           )}

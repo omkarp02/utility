@@ -14,7 +14,7 @@ export default async function People({ params }: PageProps<"/g/[id]/people">) {
   const { id } = await params;
   const user = await requireUser(`/g/${id}/people`);
   const { group, me } = await loadGroupFor(user, id);
-  const { balances } = await loadLedger(group);
+  const { balances, settlement } = await loadLedger(group);
   const contacts = await contactsOf(user, group);
   const tracker = isTracker(group);
   const h = await headers();
@@ -77,7 +77,7 @@ export default async function People({ params }: PageProps<"/g/[id]/people">) {
           </>
         ) : null}
         <ArchiveButton groupId={id} archived={!!me.archived} />
-        {isCreator ? <DeleteGroup groupId={id} name={group.name} settled={tracker || group.members.every((m) => (balances.get(m.id) ?? 0) === 0)} /> : null}
+        {isCreator ? <DeleteGroup groupId={id} name={group.name} settled={tracker || settlement.plan.length === 0} /> : null}
       </section>
     </Page>
   );

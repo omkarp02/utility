@@ -1,13 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Check, Pencil, Split as SplitIcon } from "lucide-react";
+import { Pencil, Split as SplitIcon, ChevronRight } from "lucide-react";
 import { requireUser } from "@/lib/session";
 import { loadGroupFor, collections, parseId, isTracker, canEditExpense, CATEGORIES } from "@/lib/groups";
 import { formatINR } from "@/lib/money";
-import { loadLedger } from "@/lib/ledger";
 import { Page, TopBar, Avatar, dayLabel } from "@/components/ui";
 import { CategoryArt } from "@/components/category-icon";
-import { PayFace } from "@/components/orbit";
 import { DeleteExpense, RestoreExpense } from "./delete-expense";
 
 export default async function ExpenseDetail({ params }: PageProps<"/g/[id]/e/[eid]">) {
@@ -20,15 +18,6 @@ export default async function ExpenseDetail({ params }: PageProps<"/g/[id]/e/[ei
   if (!e) notFound();
   const byId = new Map(group.members.map((m) => [m.id, m]));
   const tracker = isTracker(group);
-  // A spend tracker has no paybacks, so no "settled / still to pay" states.
-  const ledger = e.deletedAt || tracker ? null : await loadLedger(group);
-  // What each person still owes the payer on this bill. Each bill is paid back on its own, to whoever paid it.
-  const owing = new Map<string, number>();
-  for (const d of ledger?.dues ?? []) if (d.expenseId === eid && d.to === e.paidBy) owing.set(d.from, (owing.get(d.from) ?? 0) + d.amount);
-  const myLeft = owing.get(me.id) ?? 0;
-  const payer = byId.get(e.paidBy);
-  const others = e.splits.filter((s) => s.memberId !== e.paidBy);
-  const settledCount = others.filter((s) => !owing.get(s.memberId)).length;
   const name = (mid?: string) => (mid === me.id ? "You" : (mid && byId.get(mid)?.name) || "Someone");
   const cat = CATEGORIES.find((c) => c.key === e.category)?.label ?? "Other";
   const modeLabel = e.splitMode === "equal" ? "Split equally" : e.splitMode === "shares" ? "Split by shares" : "Split by amounts";
@@ -59,48 +48,33 @@ export default async function ExpenseDetail({ params }: PageProps<"/g/[id]/e/[ei
         </p>
       </section>
 
-      {ledger && myLeft > 0 && !payer?.removed ? (
-        <section className="card mt-4 flex items-center gap-3 p-4">
-          <Avatar name={payer?.name ?? "?"} color={payer?.color ?? "#888"} picture={payer?.picture} size={44} />
-          <div className="min-w-0 flex-1">
-            <p className="text-[0.9rem] text-ink-2">You owe <strong className="font-semibold text-ink">{payer?.name}</strong></p>
-            <p className="display num text-[1.5rem] leading-tight text-owe">{formatINR(myLeft)}</p>
-          </div>
-          <Link href={`/g/${id}/settle?e=${eid}`} className="btn btn-ink btn-sm shrink-0">Pay</Link>
-        </section>
-      ) : null}
-
       <section className="mt-7">
         <h2 className="flex items-baseline justify-between">
-          <span className="display text-[1.25rem]">{tracker ? "Who was there" : ledger && others.length && settledCount < others.length ? "Pending payments" : "Who's in"}</span>
-          {ledger && others.length ? <span className="num rounded-full bg-owed-bg px-2.5 py-0.5 text-[0.8rem] font-semibold text-owed">{settledCount} of {others.length} settled</span> : null}
+          <span className="display text-[1.25rem]">{tracker ? "Who was there" : "Who's in"}</span>
         </h2>
         <ul className="card mt-3 grid grid-cols-3 gap-x-2 gap-y-5 px-3 py-5">
           {e.splits.map((s) => {
             const m = byId.get(s.memberId);
-            const left = owing.get(s.memberId) ?? 0;
             const isPayer = s.memberId === e.paidBy;
-            const paid = !ledger ? 0 : isPayer ? 1 : s.amount ? (s.amount - left) / s.amount : 1;
             return (
               <li key={s.memberId} className="flex flex-col items-center text-center">
-                <PayFace name={m?.name ?? "?"} color={m?.color ?? "#888"} picture={m?.picture} paid={paid} size={52} dim={m?.removed} />
+                <span className={`rounded-full p-[3px] ${isPayer ? "ring-[2.5px] ring-brand" : ""}`}>
+                  <Avatar name={m?.name ?? "?"} color={m?.color ?? "#888"} picture={m?.picture} size={48} dim={m?.removed} />
+                </span>
                 <span className="mt-1.5 w-full truncate text-[0.85rem] font-medium">{name(s.memberId).split(" ")[0]}{m?.removed ? <span className="text-muted"> (left)</span> : null}</span>
                 <span className="num text-[0.95rem] font-bold">{formatINR(s.amount)}</span>
                 {s.weight ? <span className="text-[0.72rem] text-muted">{s.weight} {s.weight === 1 ? "share" : "shares"}</span> : null}
-                {!ledger ? (tracker && isPayer ? <span className="text-[0.75rem] font-medium text-brand">paid</span> : null) : isPayer ? (
-                  <span className="text-[0.75rem] text-muted">paid the bill</span>
-                ) : left ? (
-                  <>
-                    <span className="num text-[0.75rem] font-medium text-owe">{left === s.amount ? "not paid back" : `${formatINR(left)} left`}</span>
-                    {e.paidBy === me.id && !m?.removed ? <Link href={`/g/${id}/settle?e=${eid}&from=${s.memberId}`} className="mt-1 text-[0.75rem] font-semibold text-brand underline-offset-2 hover:underline">Mark paid</Link> : null}
-                  </>
-                ) : (
-                  <span className="flex items-center gap-0.5 text-[0.75rem] font-medium text-owed"><Check className="size-3" /> settled</span>
-                )}
+                {isPayer ? <span className="text-[0.75rem] font-medium text-brand">paid</span> : null}
               </li>
             );
           })}
         </ul>
+        {!tracker && !e.deletedAt && e.splits.some((x) => x.memberId === me.id) && e.paidBy !== me.id ? (
+          <Link href={`/g/${id}/settle/${e.paidBy}`} className="mt-3 flex items-center justify-between gap-3 rounded-[18px] bg-brand-soft px-4 py-3 text-sm text-ink-2">
+            <span>Your share is part of your settlement with <strong className="font-semibold text-ink">{byId.get(e.paidBy)?.name}</strong></span>
+            <ChevronRight className="size-4 shrink-0 text-brand" aria-hidden />
+          </Link>
+        ) : null}
       </section>
 
       {e.note ? <p className="mt-6 whitespace-pre-wrap text-ink-2">{e.note}</p> : null}
@@ -116,7 +90,7 @@ export default async function ExpenseDetail({ params }: PageProps<"/g/[id]/e/[ei
         Added by {name(e.createdBy).replace(/^You$/, "you")} {e.createdAt.toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" })}
         {e.updatedAt ? <> · edited by {name(e.updatedBy).replace(/^You$/, "you")} {e.updatedAt.toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" })}</> : null}
       </p>
-      {e.deletedAt ? <RestoreExpense groupId={id} expenseId={eid} /> : <DeleteExpense groupId={id} expenseId={eid} settledCount={settledCount} />}
+      {e.deletedAt ? <RestoreExpense groupId={id} expenseId={eid} /> : <DeleteExpense groupId={id} expenseId={eid} />}
     </Page>
   );
 }
